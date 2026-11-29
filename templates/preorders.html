@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top"><h1>Pre-orders</h1><a class="btn" href="{{ url_for('preorder_new') }}">+ New pre-order</a></div>
+<form class="filters"><select name="status" onchange="this.form.submit()">{% for s in ['open','done','cancelled'] %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|capitalize }}</option>{% endfor %}</select></form>
+<div class="tbl"><table>
+<tr><th>No.</th><th>Ordered</th><th>Needed by</th><th>Customer</th><th>Salesman</th><th class="n">Amount (before VAT)</th><th class="n">Deposit</th><th></th></tr>
+{% for p in rows %}<tr><td><a href="{{ url_for('preorder_view', pid=p.id) }}">PRE-{{ p.id }}</a></td><td>{{ p.date }}</td>
+<td class="{{ 'bad' if status == 'open' and p.expected_date and p.expected_date < today }}">{{ p.expected_date or '' }}</td><td>{{ p.customer }}</td><td>{{ p.salesman or '' }}</td>
+<td class="n">{{ p.amount|money }}</td><td class="n">{{ p.deposit|money }}</td>
+<td>{% if status == 'open' %}<a href="{{ url_for('sale_new', preorder_id=p.id) }}">Make invoice</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No {{ status }} pre-orders.</td></tr>{% endfor %}
+</table></div>
+{% if needed %}
+<h2>Stock needed for open pre-orders</h2>
+<div class="tbl"><table><tr><th>Product</th><th class="n">Ordered</th><th class="n">In stock</th><th class="n">Need to buy</th></tr>
+{% for n in needed %}<tr><td>{{ n.name }}</td><td class="n">{{ n.needed|qty }}</td><td class="n">{{ n.balance|qty }}</td><td class="n {{ 'bad' if n.needed > n.balance }}">{{ (n.needed - n.balance)|qty if n.needed > n.balance else '-' }}</td></tr>{% endfor %}
+</table></div>
+{% endif %}
+{% endblock %}

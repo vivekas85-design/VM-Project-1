@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block body %}
+{% set cur = setting('currency') %}
+<h1>Accounts</h1>
+<div class="tiles">
+<div class="tile"><div class="l">Money in ({{ d_from }} to {{ d_to }})</div><div class="v">{{ money_in|money }}</div></div>
+<div class="tile"><div class="l">Money out (same period)</div><div class="v">{{ money_out|money }}</div></div>
+{% for m, v in by_method.items() %}<div class="tile"><div class="l">{{ m|capitalize }} balance (all time)</div><div class="v {{ 'bad' if v < 0 }}">{{ v|money }}</div></div>{% endfor %}
+</div>
+<div class="card">
+<h2 style="margin-top:0">Add money in / out</h2>
+<form method="post"><div class="grid">
+<div class="field"><label>Type</label><select name="kind" id="kind">{% for k, v in kinds.items() %}<option value="{{ k }}">{{ v[0] }}</option>{% endfor %}</select></div>
+<div class="field" data-for="customer_receipt"><label>Customer</label><select name="customer_id">{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div>
+<div class="field" data-for="vendor_payment"><label>Vendor</label><select name="vendor_id">{% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select></div>
+<div class="field" data-for="salary"><label>Employee</label><select name="employee_id">{% for e in employees %}<option value="{{ e.id }}">{{ e.name }} ({{ e.salary|money }})</option>{% endfor %}</select></div>
+<div class="field" data-for="expense"><label>Expense type</label><input name="category" list="cats" placeholder="Rent, fuel, electricity..."><datalist id="cats"><option>Rent</option><option>Fuel</option><option>Electricity</option><option>Water</option><option>Phone & internet</option><option>Transport</option><option>Visa & iqama fees</option><option>Maintenance</option><option>Other</option></datalist></div>
+<div class="field"><label>Amount ({{ cur }})</label><input name="amount" type="number" step="any" required></div>
+<div class="field"><label>Method</label><select name="method"><option>cash</option><option>bank</option><option>card</option></select></div>
+<div class="field"><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
+<div class="field"><label>Reference (e.g. INV-12)</label><input name="ref"></div>
+<div class="field"><label>Note</label><input name="note"></div>
+</div><button class="btn">Save entry</button></form>
+<p class="muted">A refund to a customer can be entered as "Money received from customer" with a minus amount.</p>
+</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<div><h2>Customers who owe you</h2><div class="tbl"><table><tr><th>Customer</th><th class="n">Billed</th><th class="n">Received</th><th class="n">Due</th></tr>
+{% for r in cust_bal %}<tr><td><a href="{{ url_for('customer_statement', cid=r.id) }}">{{ r.name }}</a></td><td class="n">{{ r.billed|money }}</td><td class="n">{{ r.received|money }}</td><td class="n {{ 'bad' if r.balance > 0 }}">{{ r.balance|money }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">Nobody owes you money.</td></tr>{% endfor %}</table></div></div>
+<div><h2>Vendors you owe</h2><div class="tbl"><table><tr><th>Vendor</th><th class="n">Billed</th><th class="n">Paid</th><th class="n">Due</th></tr>
+{% for r in vend_bal %}<tr><td><a href="{{ url_for('vendor_statement', vid=r.id) }}">{{ r.name }}</a></td><td class="n">{{ r.billed|money }}</td><td class="n">{{ r.paid|money }}</td><td class="n {{ 'bad' if r.balance > 0 }}">{{ r.balance|money }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">You owe nothing.</td></tr>{% endfor %}</table></div></div>
+</div>
+<h2>Entries</h2>
+<form class="filters"><div><label>From</label><input type="date" name="from" value="{{ d_from }}"></div><div><label>To</label><input type="date" name="to" value="{{ d_to }}"></div><button class="btn sec">Show</button></form>
+<div class="tbl"><table><tr><th>Date</th><th>Type</th><th>Who / what</th><th>Method</th><th>Ref</th><th>Note</th><th class="n">In</th><th class="n">Out</th></tr>
+{% for r in rows %}{% set sign = kinds[r.kind][1] %}<tr><td>{{ r.date }}</td><td>{{ kinds[r.kind][0] }}</td><td>{{ r.customer or r.vendor or r.employee or r.category or '' }}</td><td>{{ r.method }}</td><td>{{ r.ref or '' }}</td><td>{{ r.note or '' }}</td>
+<td class="n">{{ r.amount|money if sign > 0 }}</td><td class="n">{{ r.amount|money if sign < 0 }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No entries in this period.</td></tr>{% endfor %}</table></div>
+{% endblock %}
+{% block scripts %}<script>
+const kind = document.getElementById('kind');
+function show(){ document.querySelectorAll('[data-for]').forEach(el => el.style.display = el.dataset.for === kind.value ? '' : 'none'); }
+kind.addEventListener('change', show); show();
+</script>{% endblock %}

@@ -1,0 +1,14 @@
+{# Shared line-item table. Needs: products, price_field ('sell' or 'buy'), with_disc, prefill (json) #}
+<div class="tbl"><table id="lines" class="lines" data-price="{{ price_field }}" data-vat="{{ setting('vat_rate') }}" data-point-value="{{ setting('point_value') }}" data-prefill='{{ prefill_json|tojson }}'>
+<thead><tr><th style="min-width:220px">Product</th><th class="n">In stock</th><th style="width:100px">Qty</th><th style="width:120px">Price</th>{% if with_disc %}<th style="width:90px">Disc %</th>{% endif %}<th class="n">Line total</th><th></th></tr></thead>
+<tbody></tbody>
+</table></div>
+<template id="line-tmpl"><tr>
+<td><select name="product_id"><option value="">Choose product...</option>{% for p in products %}<option value="{{ p.id }}" data-sell="{{ p.sell_price }}" data-buy="{{ p.buy_price }}" data-balance="{{ p.balance|qty }}">{{ p.name }}{{ ' (' ~ p.sku ~ ')' if p.sku }}</option>{% endfor %}</select></td>
+<td class="n stock muted"></td>
+<td><input name="qty" type="number" step="any" min="0" value="1"></td>
+<td><input name="price" type="number" step="any" min="0"></td>
+{% if with_disc %}<td><input name="disc" type="number" step="any" min="0" max="100" value="0"></td>{% endif %}
+<td class="n lt">0.00</td><td><button type="button" class="btn sec sm rm">✕</button></td>
+</tr></template>
+<p><button type="button" class="btn sec sm" id="add-line">+ Add line</button></p>

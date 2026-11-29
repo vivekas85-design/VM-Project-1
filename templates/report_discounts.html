@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Discounts given</h1>
+{% include "_range.html" %}
+<div class="tbl"><table><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Salesman</th><th class="n">Line discounts</th><th class="n">Invoice discount</th><th class="n">Points used</th><th class="n">Total discount</th></tr>
+{% for s in rows %}<tr><td><a href="{{ url_for('sale_view', sid=s.id) }}">INV-{{ s.id }}</a></td><td>{{ s.date }}</td><td>{{ s.customer }}</td><td>{{ s.salesman or '' }}</td><td class="n">{{ s.line_discount|money }}</td><td class="n">{{ s.discount|money }}</td><td class="n">{{ s.points_discount|money }}</td><td class="n">{{ (s.line_discount + s.discount + s.points_discount)|money }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No discounts in this period.</td></tr>{% endfor %}</table></div>
+{% endblock %}

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{{ setting('company_name') }}{% endblock %}</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user %}
+<div class="layout">
+<nav class="side">
+  <div class="brand">{{ setting('company_name') }}</div>
+  {% set p = request.path %}
+  <a href="{{ url_for('dashboard') }}" class="{{ 'on' if p == '/' }}">Dashboard</a>
+  <div class="grp">Selling</div>
+  <a href="{{ url_for('sale_new') }}" class="{{ 'on' if p == '/sales/new' }}">+ New sale</a>
+  <a href="{{ url_for('sales') }}" class="{{ 'on' if p == '/sales' }}">Sales invoices</a>
+  <a href="{{ url_for('preorders') }}" class="{{ 'on' if p.startswith('/preorders') }}">Pre-orders</a>
+  <a href="{{ url_for('deliveries') }}" class="{{ 'on' if p.startswith('/deliveries') }}">Deliveries</a>
+  <a href="{{ url_for('entity_list', name='customers') }}" class="{{ 'on' if 'customers' in p }}">Customers</a>
+  <div class="grp">Stock</div>
+  <a href="{{ url_for('stock') }}" class="{{ 'on' if p.startswith('/stock') }}">Stock balance</a>
+  <a href="{{ url_for('entity_list', name='products') }}" class="{{ 'on' if 'products' in p }}">Products</a>
+  {% if is_admin %}
+  <a href="{{ url_for('purchases') }}" class="{{ 'on' if p.startswith('/purchases') }}">Purchases</a>
+  <a href="{{ url_for('entity_list', name='vendors') }}" class="{{ 'on' if 'vendors' in p }}">Vendors</a>
+  <div class="grp">Money &amp; people</div>
+  <a href="{{ url_for('accounts') }}" class="{{ 'on' if p.startswith('/accounts') }}">Accounts</a>
+  <a href="{{ url_for('entity_list', name='employees') }}" class="{{ 'on' if 'employees' in p }}">Employees</a>
+  <a href="{{ url_for('attendance') }}" class="{{ 'on' if p.startswith('/hr') }}">Attendance</a>
+  {% endif %}
+  <div class="grp">Reports</div>
+  <a href="{{ url_for('reports') }}" class="{{ 'on' if p.startswith('/reports') }}">All reports</a>
+  <div class="grp">{{ user.username }}</div>
+  {% if is_admin %}<a href="{{ url_for('users') }}">Users</a><a href="{{ url_for('settings_page') }}">Settings</a>{% endif %}
+  <a href="{{ url_for('change_password') }}">Password</a>
+  <a href="{{ url_for('logout') }}">Log out</a>
+</nav>
+<main>
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+{% block body %}{% endblock %}
+</main>
+</div>
+{% else %}
+{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" style="max-width:340px;margin:20px auto">{{ msg }}</div>{% endfor %}
+{% block anon %}{% endblock %}
+{% endif %}
+{% block scripts %}{% endblock %}
+</body>
+</html>

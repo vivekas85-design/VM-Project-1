@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Users (who can log in)</h1>
+<p class="muted"><b>Admin</b> sees everything. <b>Salesman</b> can make sales and pre-orders and sees only their own sales. Link each salesman login to their employee record.</p>
+<div class="tbl"><table><tr><th>Username</th><th>Role</th><th>Employee</th><th>Reset password</th><th></th></tr>
+{% for u in rows %}<tr><td>{{ u.username }}</td><td>{{ u.role }}</td><td>{{ u.employee or '' }}</td>
+<td><form method="post" class="inline"><input type="hidden" name="action" value="reset"><input type="hidden" name="uid" value="{{ u.id }}"><input name="password" placeholder="new password" required minlength="4" style="width:150px"><button class="btn sm sec">Set</button></form></td>
+<td>{% if u.id != user.id %}<form method="post"><input type="hidden" name="action" value="delete"><input type="hidden" name="uid" value="{{ u.id }}"><button class="btn sm danger">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+</table></div>
+<form method="post" class="card" style="max-width:720px"><input type="hidden" name="action" value="add">
+<h2 style="margin-top:0">Add user</h2><div class="grid">
+<div class="field"><label>Username</label><input name="username" required></div>
+<div class="field"><label>Password</label><input name="password" required minlength="4"></div>
+<div class="field"><label>Role</label><select name="role"><option value="salesman">Salesman</option><option value="admin">Admin</option></select></div>
+<div class="field"><label>Employee</label><select name="employee_id"><option value="">-</option>{% for e in employees %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></div>
+</div><button class="btn">Add user</button></form>
+{% endblock %}

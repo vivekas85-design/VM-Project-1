@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Attendance</h1>
+<form class="filters"><div><label>Date</label><input type="date" name="date" value="{{ d }}" onchange="this.form.submit()"></div></form>
+<form method="post"><input type="hidden" name="date" value="{{ d }}">
+<div class="tbl"><table><tr><th>Employee</th><th>Job</th>{% for s in ['present','absent','leave','half'] %}<th>{{ 'Half day' if s == 'half' else s|capitalize }}</th>{% endfor %}</tr>
+{% for e in employees %}<tr><td>{{ e.name }}</td><td>{{ e.job }}</td>
+{% for s in ['present','absent','leave','half'] %}<td><input type="radio" name="st_{{ e.id }}" value="{{ s }}" {{ 'checked' if marks.get(e.id) == s }}></td>{% endfor %}</tr>
+{% else %}<tr><td colspan="6" class="muted">Add employees first.</td></tr>{% endfor %}
+</table></div>
+<button class="btn">Save attendance for {{ d }}</button></form>
+<h2>Month summary ({{ month }})</h2>
+<div class="tbl"><table><tr><th>Employee</th><th class="n">Present</th><th class="n">Absent</th><th class="n">Leave</th><th class="n">Half days</th><th class="n">Salary</th><th class="n">Salary paid this month</th></tr>
+{% for r in summary %}<tr><td>{{ r.name }}</td><td class="n">{{ r.present or 0 }}</td><td class="n">{{ r.absent or 0 }}</td><td class="n">{{ r.leave or 0 }}</td><td class="n">{{ r.half or 0 }}</td><td class="n">{{ r.salary|money }}</td><td class="n">{{ r.salary_paid|money }}</td></tr>{% endfor %}
+</table></div>
+<p class="muted">Pay salaries from <a href="{{ url_for('accounts') }}">Accounts</a> using "Salary paid".</p>
+{% endblock %}

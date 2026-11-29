@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top noprint"><h1>Invoice INV-{{ s.id }}</h1>
+<div class="inline"><button class="btn sec" onclick="print()">Print invoice</button>
+{% if not delivery %}<form method="post" action="{{ url_for('sale_deliver', sid=s.id) }}"><button class="btn sec">Send for delivery</button></form>{% endif %}</div></div>
+<div class="card">
+<div class="grid">
+<div><b>{{ setting('company_name') }}</b>{% if setting('company_vat_no') %}<br>VAT no. {{ setting('company_vat_no') }}{% endif %}<br><span class="muted">Tax invoice INV-{{ s.id }}, {{ s.date }}</span></div>
+<div><b>Customer:</b> {{ s.customer }}{% if s.customer_phone %}<br>{{ s.customer_phone }}{% endif %}{% if s.customer_vat %}<br>VAT no. {{ s.customer_vat }}{% endif %}<br><b>Salesman:</b> {{ s.salesman or '-' }}</div>
+</div>
+<div class="tbl" style="margin-top:14px"><table><tr><th>Product</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Disc %</th><th class="n">Total</th></tr>
+{% for i in items %}<tr><td>{{ i.name }}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.price|money }}</td><td class="n">{{ i.discount_pct|qty if i.discount_pct }}</td><td class="n">{{ (i.qty*i.price*(1-i.discount_pct/100))|money }}</td></tr>{% endfor %}
+</table></div>
+<table class="sum">
+<tr><td>Subtotal</td><td class="n">{{ s.subtotal|money }}</td></tr>
+{% if s.discount %}<tr><td>Invoice discount</td><td class="n">-{{ s.discount|money }}</td></tr>{% endif %}
+{% if s.points_redeemed %}<tr><td>Points used ({{ s.points_redeemed }})</td><td class="n">-{{ s.points_discount|money }}</td></tr>{% endif %}
+<tr><td>Amount before VAT</td><td class="n">{{ (s.total - s.vat)|money }}</td></tr>
+<tr><td>VAT {{ setting('vat_rate') }}%</td><td class="n">{{ s.vat|money }}</td></tr>
+<tr class="total"><td>Total ({{ setting('currency') }})</td><td class="n">{{ s.total|money }}</td></tr>
+<tr><td>Paid</td><td class="n">{{ paid|money }}</td></tr>
+<tr><td>Still due</td><td class="n {{ 'bad' if s.total - paid > 0.005 }}">{{ (s.total - paid)|money }}</td></tr>
+</table>
+{% if s.points_earned %}<p>Customer earned <b>{{ s.points_earned }}</b> points on this invoice.</p>{% endif %}
+{% if s.line_discount %}<p class="muted">Line discounts given: {{ s.line_discount|money }}</p>{% endif %}
+{% if s.note %}<p class="muted">{{ s.note }}</p>{% endif %}
+{% if delivery %}<p class="noprint"><b>Delivery:</b> {{ delivery.status|replace('_',' ') }}{% if delivery.driver %}, driver {{ delivery.driver }}{% endif %}. <a href="{{ url_for('deliveries') }}">Manage</a></p>{% endif %}
+</div>
+{% endblock %}

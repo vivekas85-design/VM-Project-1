@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>New sale{% if preorder %} from pre-order PRE-{{ preorder.id }}{% endif %}</h1>
+<form method="post">
+{% if preorder %}<input type="hidden" name="preorder_id" value="{{ preorder.id }}">{% endif %}
+<div class="card"><div class="grid">
+<div class="field"><label>Customer</label><select name="customer_id" id="cust">{% for c in customers %}<option value="{{ c.id }}" data-points="{{ c.points }}" {{ 'selected' if preorder and preorder.customer_id == c.id }}>{{ c.name }}{{ ' - ' ~ c.phone if c.phone }}</option>{% endfor %}</select>
+<div class="muted" id="cust-points"></div></div>
+<div class="field"><label>Salesman</label>
+{% if is_admin %}<select name="salesman_id"><option value="">(none)</option>{% for e in salesmen %}<option value="{{ e.id }}" {{ 'selected' if preorder and preorder.salesman_id == e.id }}>{{ e.name }}</option>{% endfor %}</select>
+{% else %}<input disabled value="You">{% endif %}</div>
+<div class="field"><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
+</div>
+<p class="muted">New customer? <a href="{{ url_for('entity_form', name='customers') }}" target="_blank">Add customer</a> then reload this page.</p></div>
+{% set price_field, with_disc = 'sell', true %}
+{% set prefill_json = prefill %}
+{% include "_lines.html" %}
+<div class="card"><div class="grid">
+<div class="field"><label>Extra discount on invoice ({{ setting('currency') }})</label><input name="discount" type="number" step="any" min="0" value="0"></div>
+<div class="field"><label>Use loyalty points (1 point = {{ setting('point_value') }} {{ setting('currency') }})</label><input name="points_redeem" type="number" min="0" step="1" value="0"></div>
+<div class="field"><label>Paid now ({{ setting('currency') }}){% if preorder and preorder.deposit %}, deposit {{ preorder.deposit|money }} already paid{% endif %}</label><input name="paid" type="number" step="any" min="0" id="paid"></div>
+<div class="field"><label>Paid by</label><select name="method"><option>cash</option><option>bank</option><option>card</option></select></div>
+</div>
+<div class="field"><label>Note</label><input name="note"></div>
+<label><input type="checkbox" name="deliver"> We will deliver this order</label>
+<table class="sum"><tr><td>Subtotal</td><td class="n" id="t-sub">0.00</td></tr><tr><td>Discount + points</td><td class="n" id="t-disc">0.00</td></tr>
+<tr><td>VAT {{ setting('vat_rate') }}%</td><td class="n" id="t-vat">0.00</td></tr><tr class="total"><td>Total ({{ setting('currency') }})</td><td class="n" id="t-total">0.00</td></tr></table>
+<p class="muted">Leave "Paid now" empty if the customer will pay later (credit sale).</p>
+<button class="btn">Save invoice</button>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='lines.js') }}"></script>
+<script>
+const cust = document.getElementById('cust'), cp = document.getElementById('cust-points');
+function pts(){ const o = cust.selectedOptions[0]; cp.textContent = o.value === '1' ? 'Walk-in customers do not earn points.' : 'Points available: ' + o.dataset.points; }
+cust.addEventListener('change', pts); pts();
+</script>{% endblock %}

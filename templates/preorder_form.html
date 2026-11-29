@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>New pre-order</h1>
+<p class="muted">Take an order now and make the invoice later when the goods arrive. Stock does not change until the invoice is made.</p>
+<form method="post">
+<div class="card"><div class="grid">
+<div class="field"><label>Customer</label><select name="customer_id" required>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}{{ ' - ' ~ c.phone if c.phone }}</option>{% endfor %}</select></div>
+{% if is_admin %}<div class="field"><label>Salesman</label><select name="salesman_id"><option value="">(none)</option>{% for e in salesmen %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></div>{% endif %}
+<div class="field"><label>Order date</label><input type="date" name="date" value="{{ today }}"></div>
+<div class="field"><label>Customer needs it by</label><input type="date" name="expected_date"></div>
+</div></div>
+{% set price_field, with_disc, prefill_json = 'sell', false, [] %}
+{% include "_lines.html" %}
+<div class="card"><div class="grid">
+<div class="field"><label>Deposit paid ({{ setting('currency') }})</label><input name="deposit" type="number" step="any" min="0" value="0"></div>
+<div class="field"><label>Paid by</label><select name="method"><option>cash</option><option>bank</option><option>card</option></select></div>
+<div class="field"><label>Note</label><input name="note"></div>
+</div>
+<table class="sum"><tr class="total"><td>Amount before VAT</td><td class="n" id="t-sub">0.00</td></tr></table>
+<button class="btn">Save pre-order</button></div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='lines.js') }}"></script>{% endblock %}

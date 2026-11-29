@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top noprint"><h1>Purchase PUR-{{ p.id }}</h1><button class="btn sec" onclick="print()">Print</button></div>
+<div class="card">
+<p><b>Vendor:</b> {{ p.vendor }}{% if p.vendor_vat %} (VAT {{ p.vendor_vat }}){% endif %}<br><b>Date:</b> {{ p.date }}<br><b>Vendor invoice:</b> {{ p.invoice_no or '-' }}</p>
+<div class="tbl"><table><tr><th>Product</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Total</th></tr>
+{% for i in items %}<tr><td>{{ i.name }}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.price|money }}</td><td class="n">{{ (i.qty*i.price)|money }}</td></tr>{% endfor %}
+</table></div>
+<table class="sum"><tr><td>Subtotal</td><td class="n">{{ p.subtotal|money }}</td></tr><tr><td>Discount</td><td class="n">{{ p.discount|money }}</td></tr>
+<tr><td>VAT</td><td class="n">{{ p.vat|money }}</td></tr><tr class="total"><td>Total ({{ setting('currency') }})</td><td class="n">{{ p.total|money }}</td></tr>
+<tr><td>Paid with this purchase</td><td class="n">{{ paid|money }}</td></tr></table>
+{% if p.note %}<p class="muted">{{ p.note }}</p>{% endif %}
+</div>
+{% endblock %}

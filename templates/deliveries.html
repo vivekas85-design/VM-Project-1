@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top"><h1>Deliveries</h1></div>
+<form class="filters"><select name="status" onchange="this.form.submit()"><option value="active" {{ 'selected' if status == 'active' }}>To do (pending / on the way)</option><option value="done" {{ 'selected' if status == 'done' }}>Finished (delivered / failed)</option></select></form>
+<p class="muted">To add a delivery, open a sales invoice and press "Send for delivery", or tick "We will deliver" when making the sale.</p>
+<div class="tbl"><table>
+<tr><th>Invoice</th><th>Customer</th><th>Address</th><th>Date</th><th>Driver</th><th>Fee</th><th>Status</th><th></th></tr>
+{% for d in rows %}{% set f = 'd' ~ d.id %}<tr>
+<td><a href="{{ url_for('sale_view', sid=d.sale_id) }}">INV-{{ d.sale_id }}</a><br><span class="muted">{{ d.total|money }}</span></td>
+<td>{{ d.customer }}<br><span class="muted">{{ d.phone or '' }}</span></td>
+<td><input form="{{ f }}" name="address" value="{{ d.address or '' }}"></td>
+<td><input type="date" form="{{ f }}" name="scheduled" value="{{ d.scheduled or '' }}"></td>
+<td><select form="{{ f }}" name="driver_id"><option value="">-</option>{% for e in drivers %}<option value="{{ e.id }}" {{ 'selected' if d.driver_id == e.id }}>{{ e.name }} ({{ e.job }})</option>{% endfor %}</select></td>
+<td style="width:90px"><input form="{{ f }}" name="fee" type="number" step="any" value="{{ d.fee }}"></td>
+<td><select form="{{ f }}" name="status">{% for s in ['pending','on_the_way','delivered','failed'] %}<option value="{{ s }}" {{ 'selected' if d.status == s }}>{{ s|replace('_',' ') }}</option>{% endfor %}</select>
+{% if d.delivered_at %}<br><span class="muted">{{ d.delivered_at }}</span>{% endif %}</td>
+<td><form method="post" id="{{ f }}" action="{{ url_for('deliveries', status=status) }}"><input type="hidden" name="id" value="{{ d.id }}"><button class="btn sm">Save</button></form></td></tr>
+{% else %}<tr><td colspan="8" class="muted">No deliveries here.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

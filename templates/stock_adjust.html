@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Manual stock in / out</h1>
+<p class="muted">Use this for opening stock, damaged goods, samples, or customer returns. Purchases and sales change stock automatically.</p>
+<form method="post" class="card" style="max-width:640px">
+<div class="grid">
+<div class="field"><label>Product</label><select name="product_id" required>{% for p in products %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Type</label><select name="kind"><option value="adjust_in">Stock in (opening / found)</option><option value="return_in">Customer return (in)</option><option value="adjust_out">Stock out (damaged / lost / sample)</option></select></div>
+<div class="field"><label>Quantity</label><input name="qty" type="number" step="any" min="0" required></div>
+<div class="field"><label>Date</label><input name="date" type="date" value="{{ today }}"></div>
+</div>
+<div class="field"><label>Reason / note</label><input name="note"></div>
+<button class="btn">Save</button>
+</form>
+{% endblock %}

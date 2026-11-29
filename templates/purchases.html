@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top"><h1>Purchases</h1><a class="btn" href="{{ url_for('purchase_new') }}">+ New purchase</a></div>
+<div class="tbl"><table>
+<tr><th>No.</th><th>Date</th><th>Vendor</th><th>Vendor invoice</th><th class="n">Before VAT</th><th class="n">VAT</th><th class="n">Total</th></tr>
+{% for p in rows %}<tr><td><a href="{{ url_for('purchase_view', pid=p.id) }}">PUR-{{ p.id }}</a></td><td>{{ p.date }}</td><td>{{ p.vendor }}</td><td>{{ p.invoice_no or '' }}</td>
+<td class="n">{{ (p.subtotal - p.discount)|money }}</td><td class="n">{{ p.vat|money }}</td><td class="n">{{ p.total|money }}</td></tr>
+{% else %}<tr><td colspan="7" class="muted">No purchases yet.</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

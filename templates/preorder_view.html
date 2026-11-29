@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top"><h1>Pre-order PRE-{{ p.id }} <span class="tag {{ 'bad' if p.status == 'cancelled' }}">{{ p.status }}</span></h1>
+{% if p.status == 'open' %}<div class="inline"><a class="btn" href="{{ url_for('sale_new', preorder_id=p.id) }}">Make invoice</a>
+<form method="post" action="{{ url_for('preorder_cancel', pid=p.id) }}"><button class="btn danger">Cancel pre-order</button></form></div>{% endif %}</div>
+<div class="card">
+<p><b>Customer:</b> {{ p.customer }} {{ p.phone or '' }}<br><b>Salesman:</b> {{ p.salesman or '-' }}<br><b>Ordered:</b> {{ p.date }} &nbsp; <b>Needed by:</b> {{ p.expected_date or '-' }}<br><b>Deposit:</b> {{ p.deposit|money }} {{ setting('currency') }}</p>
+<div class="tbl"><table><tr><th>Product</th><th class="n">Qty</th><th class="n">Price</th><th class="n">In stock now</th></tr>
+{% for i in items %}<tr><td>{{ i.name }}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.price|money }}</td><td class="n {{ 'bad' if i.balance < i.qty }}">{{ i.balance|qty }}</td></tr>{% endfor %}
+</table></div>
+{% if p.note %}<p class="muted">{{ p.note }}</p>{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top"><h1>{{ kind }} statement: {{ party.name }}</h1><button class="btn sec noprint" onclick="print()">Print</button></div>
+<div class="tbl"><table><tr><th>Date</th><th>Ref</th><th>Details</th><th class="n">{{ 'Invoiced' if kind == 'Customer' else 'Bought' }}</th><th class="n">{{ 'Received' if kind == 'Customer' else 'Paid' }}</th><th class="n">Balance due</th></tr>
+{% for e in entries %}<tr><td>{{ e.date }}</td><td>{{ e.ref }}</td><td>{{ e.desc }}</td><td class="n">{{ e.debit|money if e.debit }}</td><td class="n">{{ e.credit|money if e.credit }}</td><td class="n">{{ e.balance|money }}</td></tr>
+{% else %}<tr><td colspan="6" class="muted">No activity yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

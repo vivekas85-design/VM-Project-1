@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top"><h1>Dashboard</h1><a class="btn" href="{{ url_for('sale_new') }}">+ New sale</a></div>
+{% set cur = setting('currency') %}
+<div class="tiles">
+  <div class="tile"><div class="l">Sales today</div><div class="v">{{ stats.sales_today|money }} {{ cur }}</div><div class="muted">{{ stats.invoices_today }} invoices</div></div>
+  <div class="tile"><div class="l">Sales this month</div><div class="v">{{ stats.sales_month|money }} {{ cur }}</div></div>
+  {% if is_admin %}
+  <div class="tile"><div class="l">Customers owe you</div><div class="v">{{ stats.receivable|money }} {{ cur }}</div></div>
+  <div class="tile"><div class="l">You owe vendors</div><div class="v">{{ stats.payable|money }} {{ cur }}</div></div>
+  {% endif %}
+  <div class="tile"><div class="l">Open pre-orders</div><div class="v"><a href="{{ url_for('preorders') }}">{{ stats.open_preorders }}</a></div></div>
+  <div class="tile"><div class="l">Deliveries to do</div><div class="v"><a href="{{ url_for('deliveries') }}">{{ stats.pending_deliveries }}</a></div></div>
+</div>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<div>
+<h2>Low stock</h2>
+<div class="tbl"><table>
+<tr><th>Product</th><th class="n">Balance</th><th class="n">Warn at</th></tr>
+{% for p in low_stock %}<tr><td><a href="{{ url_for('stock_card', pid=p.id) }}">{{ p.name }}</a></td><td class="n {{ 'bad' if p.balance <= 0 }}">{{ p.balance|qty }} {{ p.unit }}</td><td class="n">{{ p.reorder_level|qty }}</td></tr>
+{% else %}<tr><td colspan="3" class="muted">Nothing is running low.</td></tr>{% endfor %}
+</table></div>
+</div>
+<div>
+<h2>Latest sales</h2>
+<div class="tbl"><table>
+<tr><th>Invoice</th><th>Customer</th><th>Salesman</th><th class="n">Total</th></tr>
+{% for s in recent %}<tr><td><a href="{{ url_for('sale_view', sid=s.id) }}">INV-{{ s.id }}</a></td><td>{{ s.customer }}</td><td>{{ s.salesman or '' }}</td><td class="n">{{ s.total|money }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No sales yet.</td></tr>{% endfor %}
+</table></div>
+</div>
+</div>
+{% endblock %}

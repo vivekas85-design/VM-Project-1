@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>New purchase</h1>
+{% if not vendors %}<div class="flash error">Add a vendor first: <a href="{{ url_for('entity_form', name='vendors') }}">add vendor</a>.</div>{% endif %}
+<form method="post">
+<div class="card"><div class="grid">
+<div class="field"><label>Vendor</label><select name="vendor_id" required>{% for v in vendors %}<option value="{{ v.id }}">{{ v.name }}</option>{% endfor %}</select></div>
+<div class="field"><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
+<div class="field"><label>Vendor's invoice number</label><input name="invoice_no"></div>
+</div></div>
+{% set price_field, with_disc, prefill_json = 'buy', false, [] %}
+{% include "_lines.html" %}
+<div class="card"><div class="grid">
+<div class="field"><label>Discount from vendor ({{ setting('currency') }})</label><input name="discount" type="number" step="any" min="0" value="0"></div>
+<div class="field"><label>Paid now ({{ setting('currency') }})</label><input name="paid" type="number" step="any" min="0" value="0"></div>
+<div class="field"><label>Paid by</label><select name="method"><option>cash</option><option>bank</option><option>card</option></select></div>
+<div class="field"><label>Note</label><input name="note"></div>
+</div>
+<label><input type="checkbox" name="update_cost" checked> Update each product's buy price to this purchase price</label>
+<table class="sum"><tr><td>Subtotal</td><td class="n" id="t-sub">0.00</td></tr><tr><td>Discount</td><td class="n" id="t-disc">0.00</td></tr>
+<tr><td>VAT {{ setting('vat_rate') }}%</td><td class="n" id="t-vat">0.00</td></tr><tr class="total"><td>Total ({{ setting('currency') }})</td><td class="n" id="t-total">0.00</td></tr></table>
+<button class="btn">Save purchase and add to stock</button>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='lines.js') }}"></script>{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="top"><h1>Sales invoices</h1><a class="btn" href="{{ url_for('sale_new') }}">+ New sale</a></div>
+<form class="filters"><div><label>From</label><input type="date" name="from" value="{{ request.args.get('from','') }}"></div><div><label>To</label><input type="date" name="to" value="{{ request.args.get('to','') }}"></div><button class="btn sec">Filter</button></form>
+<div class="tbl"><table>
+<tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Salesman</th><th class="n">Discount</th><th class="n">VAT</th><th class="n">Total</th><th class="n">Points</th></tr>
+{% for s in rows %}<tr><td><a href="{{ url_for('sale_view', sid=s.id) }}">INV-{{ s.id }}</a></td><td>{{ s.date }}</td><td>{{ s.customer }}</td><td>{{ s.salesman or '' }}</td>
+<td class="n">{{ (s.line_discount + s.discount + s.points_discount)|money }}</td><td class="n">{{ s.vat|money }}</td><td class="n">{{ s.total|money }}</td><td class="n">{{ '+' ~ s.points_earned if s.points_earned }}</td></tr>
+{% else %}<tr><td colspan="8" class="muted">No sales found.</td></tr>{% endfor %}
+<tr class="total"><td colspan="6">Total</td><td class="n">{{ rows|sum(attribute='total')|money }}</td><td></td></tr>
+</table></div>
+{% endblock %}

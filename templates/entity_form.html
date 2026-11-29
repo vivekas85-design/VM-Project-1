@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ 'Edit' if rid else 'New' }} {{ ent.single|lower }}</h1>
+<form method="post" class="card" style="max-width:720px">
+<div class="grid">
+{% for field, label, ftype in ent.fields %}
+  {% set val = row[field] if row and row[field] is not none else '' %}
+  <div class="field"><label>{{ label|replace('*','') }}{{ ' *' if ftype.endswith('*') }}</label>
+  {% if ftype.startswith('select:') %}
+    <select name="{{ field }}">
+    {% for opt in ftype[7:].split(',') %}{% set kv = opt.split('=') %}{% set v = kv[0] %}
+      <option value="{{ v }}" {{ 'selected' if val|string == v }}>{{ kv[1] if kv|length > 1 else v }}</option>
+    {% endfor %}</select>
+  {% else %}
+    <input name="{{ field }}" value="{{ val }}" type="{{ 'number' if ftype == 'number' else ('date' if ftype == 'date' else 'text') }}" {{ 'step=any' if ftype == 'number' }} {{ 'required' if ftype.endswith('*') }}>
+  {% endif %}</div>
+{% endfor %}
+</div>
+<button class="btn">Save</button> <a class="btn sec" href="{{ url_for('entity_list', name=name) }}">Cancel</a>
+</form>
+{% endblock %}

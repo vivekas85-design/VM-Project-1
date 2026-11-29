@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block body %}
+{% set cur = setting('currency') %}
+<h1>Profit &amp; loss</h1>
+{% include "_range.html" %}
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<div class="card"><table>
+<tr><td>Sales without VAT ({{ r.invoices }} invoices)</td><td class="n">{{ r.revenue|money }}</td></tr>
+<tr><td>Cost of goods sold</td><td class="n">-{{ r.cost|money }}</td></tr>
+<tr class="total"><td>Gross profit</td><td class="n">{{ gross|money }}</td></tr>
+<tr><td>Other income</td><td class="n">{{ other_income|money }}</td></tr>
+{% for e in expenses %}<tr><td>Expense: {{ e.category }}</td><td class="n">-{{ e.amount|money }}</td></tr>{% endfor %}
+<tr><td>Salaries</td><td class="n">-{{ salaries|money }}</td></tr>
+<tr class="total"><td>Net profit ({{ cur }})</td><td class="n {{ 'bad' if net < 0 }}">{{ net|money }}</td></tr>
+</table></div>
+<div class="card"><table>
+<tr><td>Discounts given (already taken off sales)</td><td class="n">{{ r.discounts|money }}</td></tr>
+<tr><td>Purchases in period (with VAT)</td><td class="n">{{ purchases_total|money }}</td></tr>
+<tr><td>VAT collected on sales</td><td class="n">{{ r.vat_out|money }}</td></tr>
+<tr><td>VAT paid on purchases</td><td class="n">-{{ vat_in|money }}</td></tr>
+<tr class="total"><td>VAT to pay ZATCA (estimate)</td><td class="n">{{ (r.vat_out - vat_in)|money }}</td></tr>
+</table><p class="muted">Check VAT figures with your accountant before filing.</p></div>
+</div>
+<h2>Top products</h2>
+<div class="tbl"><table><tr><th>Product</th><th class="n">Qty sold</th><th class="n">Sales (no VAT, before invoice discount)</th><th class="n">Profit</th></tr>
+{% for t in top %}<tr><td>{{ t.name }}</td><td class="n">{{ t.qty|qty }}</td><td class="n">{{ t.amount|money }}</td><td class="n">{{ t.profit|money }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No sales in this period.</td></tr>{% endfor %}</table></div>
+{% endblock %}

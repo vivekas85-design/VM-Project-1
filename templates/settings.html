@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Settings</h1>
+<form method="post" class="card" style="max-width:720px"><div class="grid">
+<div class="field"><label>Company name</label><input name="company_name" value="{{ setting('company_name') }}"></div>
+<div class="field"><label>Company VAT number</label><input name="company_vat_no" value="{{ setting('company_vat_no') }}"></div>
+<div class="field"><label>Currency</label><input name="currency" value="{{ setting('currency') }}"></div>
+<div class="field"><label>VAT %</label><input name="vat_rate" type="number" step="any" value="{{ setting('vat_rate') }}"></div>
+<div class="field"><label>Customer earns 1 point for every ... spent</label><input name="points_per_amount" type="number" step="any" value="{{ setting('points_per_amount') }}"></div>
+<div class="field"><label>Value of 1 point when used</label><input name="point_value" type="number" step="any" value="{{ setting('point_value') }}"></div>
+</div><p class="muted">Set "points for every" to 0 to switch loyalty points off.</p><button class="btn">Save settings</button></form>
+{% endblock %}

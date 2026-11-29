@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>Loyalty points</h1>
+<p class="muted">Customers earn 1 point for every {{ setting('points_per_amount') }} {{ setting('currency') }} on an invoice. 1 point = {{ setting('point_value') }} {{ setting('currency') }} off a later invoice.</p>
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+<div><h2>Points per customer</h2><div class="tbl"><table><tr><th>Customer</th><th class="n">Points</th><th class="n">Worth</th></tr>
+{% for c in rows %}<tr><td>{{ c.name }}</td><td class="n">{{ c.points }}</td><td class="n">{{ (c.points * setting('point_value')|float)|money }}</td></tr>{% endfor %}</table></div></div>
+<div><h2>Latest points activity</h2><div class="tbl"><table><tr><th>Date</th><th>Customer</th><th>Invoice</th><th class="n">Points</th></tr>
+{% for l in log %}<tr><td>{{ l.date }}</td><td>{{ l.name }}</td><td>{% if l.sale_id %}<a href="{{ url_for('sale_view', sid=l.sale_id) }}">INV-{{ l.sale_id }}</a>{% endif %}</td><td class="n {{ 'bad' if l.points < 0 }}">{{ '%+d'|format(l.points) }}</td></tr>
+{% else %}<tr><td colspan="4" class="muted">No points yet.</td></tr>{% endfor %}</table></div></div>
+</div>
+{% endblock %}
