@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block body %}
+{% set cur = setting('currency') %}
+<div class="top"><div><h1>Payroll</h1><p class="muted sub">Salary + sales commission - absent days, for each employee.</p></div></div>
+<form class="filters noprint"><div><label>Month</label><input type="month" name="month" value="{{ month }}"></div><button class="btn sec">Show</button><button type="button" class="btn sec" onclick="print()">Print</button></form>
+<div class="tbl"><table class="compact">
+<tr><th>Employee</th><th class="n">Salary</th><th class="n">Net sales</th><th class="n">Commission</th><th class="n">Absent / half</th><th class="n">Deduction</th><th class="n">To pay</th><th class="n">Paid</th><th class="noprint"></th></tr>
+{% for r in rows %}<tr>
+<td><b>{{ r.e.name }}</b><br><span class="muted small">{{ r.e.job }}{{ ', ' ~ r.e.commission_pct|qty ~ '% commission' if r.e.commission_pct }}</span></td>
+<td class="n">{{ r.e.salary|money }}</td><td class="n">{{ r.net_sales|money if r.net_sales }}</td><td class="n">{{ r.commission|money if r.commission }}</td>
+<td class="n">{{ r.absent }} / {{ r.half }}</td><td class="n">{{ ('-' ~ (r.deduction|money)) if r.deduction }}</td>
+<td class="n"><b>{{ r.due|money }}</b></td>
+<td class="n">{% if r.paid >= r.due - 0.005 and r.due > 0 %}<span class="tag">Paid</span>{% else %}{{ r.paid|money }}{% endif %}</td>
+<td class="noprint">{% if can('accounts') and r.due - r.paid > 0.005 %}<form method="post" class="inline nowrap" data-confirm="Pay {{ r.e.name }}?"><input type="hidden" name="month" value="{{ month }}"><input type="hidden" name="employee_id" value="{{ r.e.id }}"><input name="amount" type="number" step="any" value="{{ '%.2f'|format(r.due - r.paid) }}" style="width:100px"><select name="method" style="width:80px"><option>bank</option><option>cash</option></select><button class="btn sm">Pay</button></form>{% endif %}</td>
+</tr>{% else %}<tr><td colspan="9" class="muted">Add employees first.</td></tr>{% endfor %}
+{% if rows %}<tr class="total"><td>Total</td><td class="n">{{ rows|sum(attribute='e.salary')|money }}</td><td></td><td class="n">{{ rows|sum(attribute='commission')|money }}</td><td></td><td class="n">{{ rows|sum(attribute='deduction')|money }}</td><td class="n">{{ rows|sum(attribute='due')|money }}</td><td class="n">{{ rows|sum(attribute='paid')|money }}</td><td class="noprint"></td></tr>{% endif %}
+</table></div>
+<p class="muted small">Deduction = salary / 30 for each absent day (half for a half day), from <a href="{{ url_for('attendance') }}">Attendance</a>. Commission = net sales (without VAT) x the employee's commission %. Payments are saved in Accounts as "Salary paid".</p>
+{% endblock %}

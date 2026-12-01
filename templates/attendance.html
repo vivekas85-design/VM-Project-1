@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Attendance</h1>
+<div class="top"><h1>Attendance</h1><a class="btn sec" href="{{ url_for('payroll') }}">Payroll for the month</a></div>
 <form class="filters"><div><label>Date</label><input type="date" name="date" value="{{ d }}" onchange="this.form.submit()"></div></form>
 <form method="post"><input type="hidden" name="date" value="{{ d }}">
 <div class="tbl"><table><tr><th>Employee</th><th>Job</th>{% for s in ['present','absent','leave','half'] %}<th>{{ 'Half day' if s == 'half' else s|capitalize }}</th>{% endfor %}</tr>

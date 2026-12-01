@@ -5,7 +5,7 @@
 <a class="tile" href="{{ url_for('report_salesmen') }}"><div class="v" style="font-size:17px">Sales by salesman</div><div class="muted">Invoices, sales, discounts, profit and commission per salesman</div></a>
 <a class="tile" href="{{ url_for('stock') }}"><div class="v" style="font-size:17px">Stock balance</div><div class="muted">In, out and balance for every product</div></a>
 <a class="tile" href="{{ url_for('report_points') }}"><div class="v" style="font-size:17px">Loyalty points</div><div class="muted">Points each customer has, and history</div></a>
-{% if is_admin %}
+{% if can('finance_reports') %}
 <a class="tile" href="{{ url_for('report_profit') }}"><div class="v" style="font-size:17px">Profit &amp; loss</div><div class="muted">Sales, cost, expenses, VAT and profit</div></a>
 <a class="tile" href="{{ url_for('report_discounts') }}"><div class="v" style="font-size:17px">Discounts given</div><div class="muted">Every invoice with a discount</div></a>
 <a class="tile" href="{{ url_for('accounts') }}"><div class="v" style="font-size:17px">Who owes what</div><div class="muted">Customer and vendor balances</div></a>

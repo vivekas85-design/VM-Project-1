@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ 'Edit user' if uid else 'New user' }}</h1>
+<form method="post" class="card" style="max-width:860px">
+<div class="grid">
+<div class="field"><label>Full name</label><input name="full_name" value="{{ row.full_name if row and row.full_name else '' }}"></div>
+<div class="field"><label>Username (for login) *</label><input name="username" required value="{{ row.username if row else '' }}" autocomplete="off"></div>
+<div class="field"><label>{{ 'New password (leave empty to keep)' if uid else 'Password *' }}</label><input name="password" type="password" autocomplete="new-password" {{ '' if uid else 'required' }} minlength="4"></div>
+<div class="field"><label>Linked employee</label><select name="employee_id"><option value="">-</option>{% for e in employees %}<option value="{{ e.id }}" {{ 'selected' if row and row.employee_id|string == e.id|string }}>{{ e.name }} ({{ e.job }})</option>{% endfor %}</select></div>
+<div class="field"><label>Role</label><select name="role" id="role">{% for r in presets %}<option value="{{ r }}" {{ 'selected' if (row.role if row else 'salesman') == r }}>{{ r|capitalize }}</option>{% endfor %}</select></div>
+<div class="field"><label>&nbsp;</label><label style="color:var(--ink)"><input type="checkbox" name="active" value="1" {{ 'checked' if not row or row.active|string in ['1','True'] }}> User can log in</label></div>
+</div>
+<h2>What this user can do</h2>
+<p class="muted small">Choosing a role ticks the usual boxes. You can then tick or untick any box. Admins can always do everything.</p>
+<div class="perm-grid">
+{% for p, label in perms %}<label class="perm"><input type="checkbox" name="perm_{{ p }}" value="1" data-perm="{{ p }}" {{ 'checked' if p in have }}> {{ label }}</label>{% endfor %}
+</div>
+<div class="inline" style="margin-top:18px"><button class="btn">Save user</button><a class="btn sec" href="{{ url_for('users') }}">Cancel</a></div>
+</form>
+{% if uid and uid != user.id %}
+<form method="post" action="{{ url_for('user_delete', uid=uid) }}" data-confirm="Remove this user? They will no longer be able to log in."><button class="btn danger">Remove user</button></form>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script>
+const presets = {{ presets|tojson }};
+document.getElementById('role').addEventListener('change', e => {
+  const on = presets[e.target.value] || [];
+  document.querySelectorAll('[data-perm]').forEach(c => c.checked = on.includes(c.dataset.perm));
+});
+</script>{% endblock %}

@@ -1,12 +1,59 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Settings</h1>
-<form method="post" class="card" style="max-width:720px"><div class="grid">
+<div class="top"><div><h1>Company settings</h1><p class="muted sub">Your company details, tax, points and backup.</p></div></div>
+<div class="tabs">
+{% for t, label in [('company','Company'),('invoice','Invoice'),('rules','Tax, points & stock'),('backup','Backup')] %}<a href="?tab={{ t }}" class="{{ 'on' if tab == t }}">{{ label }}</a>{% endfor %}
+</div>
+{% if tab == 'company' %}
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:860px"><input type="hidden" name="_section" value="company">
+<div class="grid">
 <div class="field"><label>Company name</label><input name="company_name" value="{{ setting('company_name') }}"></div>
-<div class="field"><label>Company VAT number</label><input name="company_vat_no" value="{{ setting('company_vat_no') }}"></div>
+<div class="field"><label>Company name in Arabic</label><input name="company_name_ar" dir="rtl" value="{{ setting('company_name_ar') }}"></div>
+<div class="field"><label>VAT number</label><input name="company_vat_no" value="{{ setting('company_vat_no') }}"></div>
+<div class="field"><label>Commercial registration (CR) no.</label><input name="company_cr" value="{{ setting('company_cr') }}"></div>
+<div class="field"><label>Phone</label><input name="company_phone" value="{{ setting('company_phone') }}"></div>
+<div class="field"><label>Email</label><input name="company_email" value="{{ setting('company_email') }}"></div>
+</div>
+<div class="field"><label>Address</label><input name="company_address" value="{{ setting('company_address') }}"></div>
+<div class="field"><label>Logo (PNG or JPG)</label>
+<div class="inline">{% if has_logo %}<img src="{{ url_for('logo') }}" alt="" style="height:52px;border-radius:8px;border:1px solid var(--line)"><label style="color:var(--ink)"><input type="checkbox" name="remove_logo" value="1"> Remove logo</label>{% endif %}<input type="file" name="logo" accept="image/*" style="max-width:320px"></div></div>
+<button class="btn">Save company details</button>
+</form>
+{% elif tab == 'invoice' %}
+<form method="post" class="card" style="max-width:860px"><input type="hidden" name="_section" value="invoice">
+<div class="grid">
+<div class="field"><label>Invoice title</label><input name="invoice_title" value="{{ setting('invoice_title') }}"></div>
+</div>
+<div class="field"><label>Text at the bottom of every invoice (terms, bank details, thanks)</label><textarea name="invoice_footer" rows="4">{{ setting('invoice_footer') }}</textarea></div>
+<button class="btn">Save invoice settings</button>
+</form>
+{% elif tab == 'rules' %}
+<form method="post" class="card" style="max-width:860px"><input type="hidden" name="_section" value="rules">
+<h2 style="margin-top:0">Tax and money</h2>
+<div class="grid">
 <div class="field"><label>Currency</label><input name="currency" value="{{ setting('currency') }}"></div>
 <div class="field"><label>VAT %</label><input name="vat_rate" type="number" step="any" value="{{ setting('vat_rate') }}"></div>
-<div class="field"><label>Customer earns 1 point for every ... spent</label><input name="points_per_amount" type="number" step="any" value="{{ setting('points_per_amount') }}"></div>
-<div class="field"><label>Value of 1 point when used</label><input name="point_value" type="number" step="any" value="{{ setting('point_value') }}"></div>
-</div><p class="muted">Set "points for every" to 0 to switch loyalty points off.</p><button class="btn">Save settings</button></form>
+</div>
+<label style="color:var(--ink)"><input type="checkbox" name="show_qr" value="1" {{ 'checked' if setting('show_qr') == '1' }}> Print the ZATCA QR code on invoices</label>
+<h2>Loyalty points</h2>
+<div class="grid">
+<div class="field"><label>Customer earns 1 point for every ... {{ setting('currency') }}</label><input name="points_per_amount" type="number" step="any" value="{{ setting('points_per_amount') }}"></div>
+<div class="field"><label>1 point is worth ... {{ setting('currency') }}</label><input name="point_value" type="number" step="any" value="{{ setting('point_value') }}"></div>
+<div class="field"><label>Points can be used from (minimum points)</label><input name="min_redeem_points" type="number" step="1" value="{{ setting('min_redeem_points') }}"></div>
+</div>
+<label style="color:var(--ink)"><input type="checkbox" name="walkin_points" value="1" {{ 'checked' if setting('walkin_points') == '1' }}> Walk-in customers also earn points</label>
+<p class="muted small">Set "1 point for every" to 0 to switch points off.</p>
+<h2>Stock</h2>
+<label style="color:var(--ink)"><input type="checkbox" name="allow_negative_stock" value="1" {{ 'checked' if setting('allow_negative_stock') == '1' }}> Allow selling more than the stock balance (stock can go below zero)</label>
+<div style="margin-top:18px"><button class="btn">Save rules</button></div>
+</form>
+{% else %}
+<div class="card" style="max-width:860px">
+<h2 style="margin-top:0">Backup</h2>
+<p>All your data is in one file. Download a copy regularly and keep it on a USB stick or Google Drive.</p>
+<p class="muted small">Now saved: {{ counts.products }} products, {{ counts.customers }} customers, {{ counts.vendors }} vendors, {{ counts.sales }} invoices, {{ counts.purchases }} purchases, {{ counts.employees }} employees.</p>
+<a class="btn" href="{{ url_for('backup') }}">Download backup</a>
+<p class="muted small" style="margin-top:16px">To restore a backup: close the app, rename the downloaded file to <b>business.db</b>, and put it in the <b>data</b> folder in place of the old one.</p>
+</div>
+{% endif %}
 {% endblock %}

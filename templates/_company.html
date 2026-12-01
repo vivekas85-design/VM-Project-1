@@ -1,0 +1,6 @@
+<div class="co">
+{% if has_logo %}<img src="{{ url_for('logo') }}" alt="" class="co-logo">{% endif %}
+<div><b class="co-name">{{ setting('company_name') }}</b>{% if setting('company_name_ar') %}<div dir="rtl" style="text-align:left">{{ setting('company_name_ar') }}</div>{% endif %}
+<div class="muted small">{% if setting('company_address') %}{{ setting('company_address') }}<br>{% endif %}{% if setting('company_phone') %}Tel {{ setting('company_phone') }}{% endif %}{% if setting('company_email') %} &middot; {{ setting('company_email') }}{% endif %}
+{% if setting('company_vat_no') %}<br>VAT no. {{ setting('company_vat_no') }}{% endif %}{% if setting('company_cr') %} &middot; CR {{ setting('company_cr') }}{% endif %}</div></div>
+</div>

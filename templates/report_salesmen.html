@@ -2,11 +2,12 @@
 {% block body %}
 <h1>Sales by salesman</h1>
 {% include "_range.html" %}
-<div class="tbl"><table><tr><th>Salesman</th><th class="n">Invoices</th><th class="n">Customers</th><th class="n">Gross</th><th class="n">Discounts</th><th class="n">Net (no VAT)</th><th class="n">Total with VAT</th>{% if is_admin %}<th class="n">Profit</th>{% endif %}<th class="n">Commission</th></tr>
+<p class="noprint"><a class="btn sec sm" href="?from={{ d_from }}&to={{ d_to }}&csv=1">Export to Excel</a></p>
+<div class="tbl"><table><tr><th>Salesman</th><th class="n">Invoices</th><th class="n">Customers</th><th class="n">Gross</th><th class="n">Discounts</th><th class="n">Net (no VAT)</th><th class="n">Total with VAT</th>{% if can('finance_reports') %}<th class="n">Profit</th>{% endif %}<th class="n">Commission</th></tr>
 {% for r in rows %}<tr><td>{{ r.name }}</td><td class="n">{{ r.invoices }}</td><td class="n">{{ r.customers }}</td><td class="n">{{ r.gross|money }}</td><td class="n">{{ r.discounts|money }}</td><td class="n">{{ r.net|money }}</td><td class="n">{{ r.total|money }}</td>
-{% if is_admin %}<td class="n">{{ r.profit|money }}</td>{% endif %}<td class="n">{{ (r.net * (r.commission_pct or 0) / 100)|money }}</td></tr>
+{% if can('finance_reports') %}<td class="n">{{ r.profit|money }}</td>{% endif %}<td class="n">{{ (r.net * (r.commission_pct or 0) / 100)|money }}</td></tr>
 {% else %}<tr><td colspan="9" class="muted">No sales in this period.</td></tr>{% endfor %}
-{% if rows %}<tr class="total"><td>Total</td><td class="n">{{ rows|sum(attribute='invoices') }}</td><td></td><td class="n">{{ rows|sum(attribute='gross')|money }}</td><td class="n">{{ rows|sum(attribute='discounts')|money }}</td><td class="n">{{ rows|sum(attribute='net')|money }}</td><td class="n">{{ rows|sum(attribute='total')|money }}</td>{% if is_admin %}<td class="n">{{ rows|sum(attribute='profit')|money }}</td>{% endif %}<td></td></tr>{% endif %}
+{% if rows %}<tr class="total"><td>Total</td><td class="n">{{ rows|sum(attribute='invoices') }}</td><td></td><td class="n">{{ rows|sum(attribute='gross')|money }}</td><td class="n">{{ rows|sum(attribute='discounts')|money }}</td><td class="n">{{ rows|sum(attribute='net')|money }}</td><td class="n">{{ rows|sum(attribute='total')|money }}</td>{% if can('finance_reports') %}<td class="n">{{ rows|sum(attribute='profit')|money }}</td>{% endif %}<td></td></tr>{% endif %}
 </table></div>
 <p class="muted">Commission = net sales (without VAT) x the salesman's commission % from Employees.</p>
 {% endblock %}

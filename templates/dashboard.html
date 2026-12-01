@@ -6,7 +6,7 @@
 <div class="tiles">
   <div class="tile"><div class="ti c1">{{ icon('trend') }}</div><div><div class="l">Sales today</div><div class="v">{{ stats.sales_today|money }} <small>{{ cur }}</small></div><div class="muted small">{{ stats.invoices_today }} invoices</div></div></div>
   <div class="tile"><div class="ti c2">{{ icon('chart') }}</div><div><div class="l">This month</div><div class="v">{{ stats.sales_month|money }} <small>{{ cur }}</small></div></div></div>
-  {% if is_admin %}
+  {% if can('accounts') %}
   <div class="tile"><div class="ti c3">{{ icon('users') }}</div><div><div class="l">Customers owe you</div><div class="v">{{ stats.receivable|money }} <small>{{ cur }}</small></div></div></div>
   <div class="tile"><div class="ti c4">{{ icon('factory') }}</div><div><div class="l">You owe vendors</div><div class="v">{{ stats.payable|money }} <small>{{ cur }}</small></div></div></div>
   {% endif %}

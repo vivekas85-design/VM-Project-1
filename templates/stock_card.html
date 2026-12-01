@@ -5,7 +5,7 @@
 <div class="tbl"><table>
 <tr><th>Date</th><th>Type</th><th>Reference</th><th>Note</th><th class="n">In</th><th class="n">Out</th><th class="n">Balance</th></tr>
 {% for m in moves %}<tr><td>{{ m.date }}</td><td>{{ m.kind|replace('_',' ') }}</td>
-<td>{% if m.ref and m.ref.startswith('INV-') %}<a href="{{ url_for('sale_view', sid=m.ref[4:]|int) }}">{{ m.ref }}</a>{% elif m.ref and m.ref.startswith('PUR-') and is_admin %}<a href="{{ url_for('purchase_view', pid=m.ref[4:]|int) }}">{{ m.ref }}</a>{% else %}{{ m.ref or '' }}{% endif %}</td>
+<td>{% if m.ref and m.ref.startswith('INV-') %}<a href="{{ url_for('sale_view', sid=m.ref[4:]|int) }}">{{ m.ref }}</a>{% elif m.ref and m.ref.startswith('PUR-') and can('purchases') %}<a href="{{ url_for('purchase_view', pid=m.ref[4:]|int) }}">{{ m.ref }}</a>{% else %}{{ m.ref or '' }}{% endif %}</td>
 <td>{{ m.note or '' }}</td><td class="n">{{ m.qty|qty if m.qty > 0 }}</td><td class="n">{{ (-m.qty)|qty if m.qty < 0 }}</td><td class="n"><b>{{ m.running|qty }}</b></td></tr>
 {% else %}<tr><td colspan="7" class="muted">No movements yet.</td></tr>{% endfor %}
 </table></div>

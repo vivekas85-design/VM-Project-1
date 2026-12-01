@@ -107,24 +107,81 @@ def test_full_flow():
     # every page renders for admin
     for url in ["/", "/sales", "/sales/1", "/purchases", "/purchases/1", "/purchases/new", "/stock", "/stock/1", "/stock/adjust",
                 "/preorders", "/preorders?status=done", "/preorders/1", "/preorders/new", "/deliveries?status=done",
-                "/accounts", "/hr/attendance", "/users", "/settings", "/reports", "/reports/salesmen", "/reports/profit",
+                "/accounts", "/hr/attendance", "/hr/payroll", "/users", "/users/new", "/users/1", "/settings",
+                "/settings?tab=invoice", "/settings?tab=rules", "/settings?tab=backup", "/sales?status=unpaid&salesman=1", "/reports", "/reports/salesmen", "/reports/profit",
                 "/reports/points", "/reports/discounts", "/customers/2/statement", "/vendors/1/statement",
                 "/m/products", "/m/vendors", "/m/customers", "/m/employees", "/m/products/1", "/m/employees/new", "/password"]:
         r = c.get(url)
         assert r.status_code == 200, (url, r.status_code)
     assert b"Ahmed" in c.get("/reports/salesmen").data
 
+    # exports and backup
+    assert c.get("/sales?csv=1").data.decode("utf-8-sig").startswith("Invoice,Date")
+    assert b"Rice 5kg" in c.get("/stock?csv=1").data
+    assert c.get("/reports/salesmen?csv=1").status_code == 200
+    assert c.get("/settings/backup").data[:15] == b"SQLite format 3"
+
+    # take the rest of a credit sale later; QR shown on invoice
+    with vm.app.app_context():
+        due = vm.q("SELECT total FROM sales WHERE id=1", one=True)["total"] - 200
+    c.post("/sales/1/pay", data={"amount": "1000", "method": "bank"})
+    with vm.app.app_context():
+        assert round(vm.scalar("SELECT SUM(amount) FROM payments WHERE ref='INV-1'"), 2) == 345  # capped at the amount due
+    assert b"<svg" in c.get("/sales/1").data
+    c.post("/purchases/1/pay", data={"amount": "60", "method": "bank"})
+    with vm.app.app_context():
+        assert vm.scalar("SELECT SUM(amount) FROM payments WHERE ref='PUR-1'") == 1060
+
+    # manual points
+    c.post("/points/adjust", data={"customer_id": "2", "points": "5", "reason": "Bonus"})
+    with vm.app.app_context():
+        assert vm.q("SELECT reason FROM points_log ORDER BY id DESC LIMIT 1", one=True)["reason"] == "Bonus"
+
+    # payroll: Ahmed had 1 present day; pay salary
+    r = c.get("/hr/payroll")
+    assert b"Ahmed" in r.data and b"Ravi" in r.data
+    c.post("/hr/payroll", data={"month": vm.today()[:7], "employee_id": "2", "amount": "100", "method": "cash"})
+    with vm.app.app_context():
+        assert vm.scalar("SELECT COUNT(*) FROM payments WHERE ref = ?", ("PAY-" + vm.today()[:7],)) == 1
+
+    # company settings
+    c.post("/settings", data={"_section": "company", "company_name": "Vivek Trading", "company_vat_no": "300000000000003"})
+    c.post("/settings", data={"_section": "rules", "currency": "SAR", "vat_rate": "15", "points_per_amount": "10",
+                              "point_value": "0.1", "min_redeem_points": "50", "show_qr": "1"})
+    assert b"Vivek Trading" in c.get("/sales/1").data
+    r = c.post("/sales/new", data={"customer_id": "2", "product_id": ["1"], "qty": ["1"], "price": ["30"], "disc": ["0"],
+                                   "points_redeem": "10"}, follow_redirects=True)
+    assert b"from 50 points" in r.data
+
     # salesman login sees only own data and no admin pages
-    c.post("/users", data={"action": "add", "username": "ahmed", "password": "1234", "role": "salesman", "employee_id": "1"})
+    r = c.post("/users/new", data={"username": "ahmed", "full_name": "Ahmed Ali", "password": "1234", "role": "salesman",
+                                   "employee_id": "1", "active": "1", "perm_sales": "1", "perm_customers": "1", "perm_reports": "1"},
+               follow_redirects=True)
+    assert b"Ahmed Ali" in r.data
     s = vm.app.test_client()
     assert b"Dashboard" in login(s, "ahmed", "1234").data
     assert s.get("/accounts").status_code == 403
+    assert s.get("/users").status_code == 403 and s.get("/settings").status_code == 403
+    assert s.get("/hr/payroll").status_code == 403
+    assert b"Purchases" not in s.get("/").data
     assert s.get("/purchases").status_code == 403
     assert s.get("/sales/2").status_code == 403   # sale 2 had no salesman
     assert s.get("/sales/1").status_code == 200
     r = s.post("/sales/new", data={"customer_id": "1", "salesman_id": "", "product_id": ["2"], "qty": ["1"], "price": ["12"], "disc": ["0"]}, follow_redirects=True)
     with vm.app.app_context():
         assert vm.q("SELECT salesman_id FROM sales ORDER BY id DESC LIMIT 1", one=True)["salesman_id"] == 1
+
+    # switched-off user can't log in; give Ahmed accounts access instead
+    c.post("/users/2", data={"username": "ahmed", "role": "salesman", "employee_id": "1", "perm_sales": "1"})
+    assert b"switched off" in login(vm.app.test_client(), "ahmed", "1234").data
+    c.post("/users/2", data={"username": "ahmed", "role": "salesman", "employee_id": "1", "active": "1",
+                             "perm_sales": "1", "perm_accounts": "1"})
+    s2 = vm.app.test_client(); login(s2, "ahmed", "1234")
+    assert s2.get("/accounts").status_code == 200
+
+    # an admin can't lock themselves out
+    r = c.post("/users/1", data={"username": "admin", "role": "salesman", "active": "1"}, follow_redirects=True)
+    assert b"own role" in r.data
 
 
 if __name__ == "__main__":

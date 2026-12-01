@@ -1,17 +1,24 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="top noprint"><h1>Invoice INV-{{ s.id }}</h1>
+{% set due = s.total - paid %}
+<div class="top noprint"><h1>Invoice INV-{{ s.id }} {% if due <= 0.005 %}<span class="tag">Paid</span>{% else %}<span class="tag bad">{{ due|money }} due</span>{% endif %}</h1>
 <div class="inline"><button class="btn sec" onclick="print()">Print invoice</button>
-{% if not delivery %}<form method="post" action="{{ url_for('sale_deliver', sid=s.id) }}"><button class="btn sec">Send for delivery</button></form>{% endif %}
-{% if is_admin %}<form method="post" action="{{ url_for('sale_cancel', sid=s.id) }}" data-confirm="Cancel invoice INV-{{ s.id }}? Stock and points go back and its payment is removed."><button class="btn danger">Cancel invoice</button></form>{% endif %}</div></div>
-<div class="card">
-<div class="grid">
-<div><b>{{ setting('company_name') }}</b>{% if setting('company_vat_no') %}<br>VAT no. {{ setting('company_vat_no') }}{% endif %}<br><span class="muted">Tax invoice INV-{{ s.id }}, {{ s.date }}</span></div>
-<div><b>Customer:</b> {{ s.customer }}{% if s.customer_phone %}<br>{{ s.customer_phone }}{% endif %}{% if s.customer_vat %}<br>VAT no. {{ s.customer_vat }}{% endif %}<br><b>Salesman:</b> {{ s.salesman or '-' }}</div>
+{% if not delivery and can('deliveries','sales') %}<form method="post" action="{{ url_for('sale_deliver', sid=s.id) }}"><button class="btn sec">Send for delivery</button></form>{% endif %}
+{% if can('cancel') %}<form method="post" action="{{ url_for('sale_cancel', sid=s.id) }}" data-confirm="Cancel invoice INV-{{ s.id }}? Stock and points go back and its payments are removed."><button class="btn danger">Cancel invoice</button></form>{% endif %}</div></div>
+<div class="card invoice">
+<div class="inv-head">
+{% include "_company.html" %}
+<div class="inv-title"><div class="t">{{ setting('invoice_title') }}</div><div class="muted">No. <b>INV-{{ s.id }}</b><br>Date {{ s.date }}</div></div>
 </div>
-<div class="tbl" style="margin-top:14px"><table><tr><th>Product</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Disc %</th><th class="n">Total</th></tr>
-{% for i in items %}<tr><td>{{ i.name }}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.price|money }}</td><td class="n">{{ i.discount_pct|qty if i.discount_pct }}</td><td class="n">{{ (i.qty*i.price*(1-i.discount_pct/100))|money }}</td></tr>{% endfor %}
+<div class="grid inv-parties">
+<div><div class="muted small">Bill to</div><b>{{ s.customer }}</b>{% if s.customer_phone %}<br>{{ s.customer_phone }}{% endif %}{% if s.customer_address %}<br>{{ s.customer_address }}{% endif %}{% if s.customer_vat %}<br>VAT no. {{ s.customer_vat }}{% endif %}</div>
+<div><div class="muted small">Salesman</div><b>{{ s.salesman or '-' }}</b></div>
+</div>
+<div class="tbl" style="margin-top:14px"><table><tr><th>#</th><th>Product</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Disc %</th><th class="n">Total</th></tr>
+{% for i in items %}<tr><td>{{ loop.index }}</td><td>{{ i.name }}</td><td class="n">{{ i.qty|qty }} {{ i.unit }}</td><td class="n">{{ i.price|money }}</td><td class="n">{{ i.discount_pct|qty if i.discount_pct }}</td><td class="n">{{ (i.qty*i.price*(1-i.discount_pct/100))|money }}</td></tr>{% endfor %}
 </table></div>
+<div class="inv-foot">
+<div>{% if qr %}<div class="qr">{{ qr|safe }}</div>{% endif %}</div>
 <table class="sum">
 <tr><td>Subtotal</td><td class="n">{{ s.subtotal|money }}</td></tr>
 {% if s.discount %}<tr><td>Invoice discount</td><td class="n">-{{ s.discount|money }}</td></tr>{% endif %}
@@ -20,11 +27,27 @@
 <tr><td>VAT {{ setting('vat_rate') }}%</td><td class="n">{{ s.vat|money }}</td></tr>
 <tr class="total"><td>Total ({{ setting('currency') }})</td><td class="n">{{ s.total|money }}</td></tr>
 <tr><td>Paid</td><td class="n">{{ paid|money }}</td></tr>
-<tr><td>Still due</td><td class="n {{ 'bad' if s.total - paid > 0.005 }}">{{ (s.total - paid)|money }}</td></tr>
+<tr><td>Still due</td><td class="n {{ 'bad' if due > 0.005 }}">{{ due|money }}</td></tr>
 </table>
-{% if s.points_earned %}<p>Customer earned <b>{{ s.points_earned }}</b> points on this invoice.</p>{% endif %}
+</div>
+{% if s.points_earned %}<p>Customer earned <b>{{ s.points_earned }}</b> loyalty points on this invoice.</p>{% endif %}
 {% if s.line_discount %}<p class="muted">Line discounts given: {{ s.line_discount|money }}</p>{% endif %}
 {% if s.note %}<p class="muted">{{ s.note }}</p>{% endif %}
-{% if delivery %}<p class="noprint"><b>Delivery:</b> {{ delivery.status|replace('_',' ') }}{% if delivery.driver %}, driver {{ delivery.driver }}{% endif %}. <a href="{{ url_for('deliveries') }}">Manage</a></p>{% endif %}
+{% if setting('invoice_footer') %}<p class="inv-note">{{ setting('invoice_footer') }}</p>{% endif %}
+</div>
+<div class="cols noprint">
+<div class="card">
+<div class="card-h"><h2>Payments</h2></div>
+{% for p in pays %}<div class="row-item"><span>{{ p.date }} &middot; {{ p.method }}{{ ' &middot; ' ~ p.note if p.note }}</span><b>{{ p.amount|money }}</b></div>
+{% else %}<p class="muted">No payment yet (credit sale).</p>{% endfor %}
+{% if due > 0.005 and can('sales','accounts') %}
+<form method="post" action="{{ url_for('sale_pay', sid=s.id) }}" class="inline" style="margin-top:12px">
+<input name="amount" type="number" step="any" min="0" value="{{ '%.2f'|format(due) }}" style="width:140px"><select name="method" style="width:110px"><option>cash</option><option>bank</option><option>card</option></select><input type="date" name="date" value="{{ today }}" style="width:160px"><button class="btn">Receive payment</button></form>{% endif %}
+</div>
+<div class="card">
+<div class="card-h"><h2>Delivery</h2></div>
+{% if delivery %}<p><span class="tag {{ 'warn' if delivery.status in ['pending','on_the_way'] else ('bad' if delivery.status == 'failed') }}">{{ delivery.status|replace('_',' ') }}</span>{% if delivery.driver %} driver {{ delivery.driver }}{% endif %}{% if delivery.delivered_at %}, {{ delivery.delivered_at }}{% endif %}</p><a href="{{ url_for('deliveries') }}">Manage deliveries</a>
+{% else %}<p class="muted">Customer took the goods (no delivery).</p>{% endif %}
+</div>
 </div>
 {% endblock %}

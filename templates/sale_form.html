@@ -7,7 +7,7 @@
 <div class="field"><label>Customer</label><select name="customer_id" id="cust">{% for c in customers %}<option value="{{ c.id }}" data-points="{{ c.points }}" {{ 'selected' if preorder and preorder.customer_id == c.id }}>{{ c.name }}{{ ' - ' ~ c.phone if c.phone }}</option>{% endfor %}</select>
 <div class="muted" id="cust-points"></div></div>
 <div class="field"><label>Salesman</label>
-{% if is_admin %}<select name="salesman_id"><option value="">(none)</option>{% for e in salesmen %}<option value="{{ e.id }}" {{ 'selected' if preorder and preorder.salesman_id == e.id }}>{{ e.name }}</option>{% endfor %}</select>
+{% if can('all_sales') %}<select name="salesman_id"><option value="">(none)</option>{% for e in salesmen %}<option value="{{ e.id }}" {{ 'selected' if preorder and preorder.salesman_id == e.id }}>{{ e.name }}</option>{% endfor %}</select>
 {% else %}<input disabled value="You">{% endif %}</div>
 <div class="field"><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
 </div>

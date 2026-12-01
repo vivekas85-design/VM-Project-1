@@ -1,12 +1,20 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="top"><h1>Sales invoices</h1><a class="btn" href="{{ url_for('sale_new') }}">+ New sale</a></div>
-<form class="filters"><div><label>From</label><input type="date" name="from" value="{{ request.args.get('from','') }}"></div><div><label>To</label><input type="date" name="to" value="{{ request.args.get('to','') }}"></div><button class="btn sec">Filter</button></form>
+<div class="top"><h1>Sales invoices</h1><div class="inline"><a class="btn sec" href="?{{ request.query_string.decode() }}&csv=1">Export to Excel</a>{% if can('sales') %}<a class="btn" href="{{ url_for('sale_new') }}">+ New sale</a>{% endif %}</div></div>
+<form class="filters">
+<div><label>From</label><input type="date" name="from" value="{{ request.args.get('from','') }}"></div>
+<div><label>To</label><input type="date" name="to" value="{{ request.args.get('to','') }}"></div>
+{% if can('all_sales') %}<div><label>Salesman</label><select name="salesman"><option value="">All</option>{% for e in salesmen %}<option value="{{ e.id }}" {{ 'selected' if request.args.get('salesman') == e.id|string }}>{{ e.name }}</option>{% endfor %}</select></div>{% endif %}
+<div><label>Customer</label><select name="customer"><option value="">All</option>{% for c in customers %}<option value="{{ c.id }}" {{ 'selected' if request.args.get('customer') == c.id|string }}>{{ c.name }}</option>{% endfor %}</select></div>
+<div><label>Payment</label><select name="status"><option value="">All</option><option value="unpaid" {{ 'selected' if request.args.get('status') == 'unpaid' }}>Not fully paid</option><option value="paid" {{ 'selected' if request.args.get('status') == 'paid' }}>Paid</option></select></div>
+<button class="btn sec">Filter</button>{% if request.args %}<a class="btn sec" href="{{ url_for('sales') }}">Clear</a>{% endif %}
+</form>
 <div class="tbl"><table>
-<tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Salesman</th><th class="n">Discount</th><th class="n">VAT</th><th class="n">Total</th><th class="n">Points</th></tr>
-{% for s in rows %}<tr><td><a href="{{ url_for('sale_view', sid=s.id) }}">INV-{{ s.id }}</a></td><td>{{ s.date }}</td><td>{{ s.customer }}</td><td>{{ s.salesman or '' }}</td>
-<td class="n">{{ (s.line_discount + s.discount + s.points_discount)|money }}</td><td class="n">{{ s.vat|money }}</td><td class="n">{{ s.total|money }}</td><td class="n">{{ '+' ~ s.points_earned if s.points_earned }}</td></tr>
-{% else %}<tr><td colspan="8" class="muted">No sales found.</td></tr>{% endfor %}
-<tr class="total"><td colspan="6">Total</td><td class="n">{{ rows|sum(attribute='total')|money }}</td><td></td></tr>
+<tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Salesman</th><th class="n">Discount</th><th class="n">VAT</th><th class="n">Total</th><th class="n">Due</th><th class="n">Points</th></tr>
+{% for s in rows %}{% set due = s.total - s.paid %}<tr><td><a href="{{ url_for('sale_view', sid=s.id) }}"><b>INV-{{ s.id }}</b></a></td><td>{{ s.date }}</td><td>{{ s.customer }}</td><td>{{ s.salesman or '-' }}</td>
+<td class="n">{{ (s.line_discount + s.discount + s.points_discount)|money }}</td><td class="n">{{ s.vat|money }}</td><td class="n"><b>{{ s.total|money }}</b></td>
+<td class="n">{% if due > 0.005 %}<span class="bad">{{ due|money }}</span>{% else %}<span class="tag">Paid</span>{% endif %}</td><td class="n">{{ '+' ~ s.points_earned if s.points_earned }}</td></tr>
+{% else %}<tr><td colspan="9" class="muted">No sales found.</td></tr>{% endfor %}
+{% if rows %}<tr class="total"><td colspan="6">{{ rows|length }} invoices</td><td class="n">{{ rows|sum(attribute='total')|money }}</td><td class="n">{{ (rows|sum(attribute='total') - rows|sum(attribute='paid'))|money }}</td><td></td></tr>{% endif %}
 </table></div>
 {% endblock %}

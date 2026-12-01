@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="top"><h1>Stock balance</h1>{% if is_admin %}<a class="btn" href="{{ url_for('stock_adjust') }}">Manual stock in / out</a>{% endif %}</div>
-{% if is_admin %}<p class="muted">Value of stock on hand at buy price: <b>{{ value|money }} {{ setting('currency') }}</b></p>{% endif %}
+<div class="top"><h1>Stock balance</h1><div class="inline"><a class="btn sec" href="?csv=1">Export to Excel</a>{% if can('stock_adjust') %}<a class="btn" href="{{ url_for('stock_adjust') }}">Manual stock in / out</a>{% endif %}</div></div>
+{% if can('finance_reports') %}<p class="muted">Value of stock on hand at buy price: <b>{{ value|money }} {{ setting('currency') }}</b></p>{% endif %}
 <div class="tbl"><table>
 <tr><th>Code</th><th>Product</th><th class="n">Total in</th><th class="n">Total out</th><th class="n">Balance</th><th>Status</th></tr>
 {% for r in rows %}<tr>

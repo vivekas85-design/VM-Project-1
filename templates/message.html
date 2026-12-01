@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card" style="max-width:520px;margin:40px auto;text-align:center">
+<h1>{{ title }}</h1><p class="muted">{{ text }}</p><a class="btn" href="{{ url_for('dashboard') }}">Back to dashboard</a>
+</div>
+{% endblock %}
+{% block anon %}<div class="login-card"><h1>{{ title }}</h1><p class="muted">{{ text }}</p><a class="btn" href="{{ url_for('login') }}">Log in</a></div>{% endblock %}

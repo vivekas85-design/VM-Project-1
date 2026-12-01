@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <div class="top noprint"><h1>Purchase PUR-{{ p.id }}</h1><div class="inline"><button class="btn sec" onclick="print()">Print</button>
-<form method="post" action="{{ url_for('purchase_cancel', pid=p.id) }}" data-confirm="Cancel purchase PUR-{{ p.id }}? Its stock is removed and its payment deleted."><button class="btn danger">Cancel purchase</button></form></div></div>
+{% if can('cancel') %}<form method="post" action="{{ url_for('purchase_cancel', pid=p.id) }}" data-confirm="Cancel purchase PUR-{{ p.id }}? Its stock is removed and its payment deleted."><button class="btn danger">Cancel purchase</button></form>{% endif %}</div></div>
 <div class="card">
 <p><b>Vendor:</b> {{ p.vendor }}{% if p.vendor_vat %} (VAT {{ p.vendor_vat }}){% endif %}<br><b>Date:</b> {{ p.date }}<br><b>Vendor invoice:</b> {{ p.invoice_no or '-' }}</p>
 <div class="tbl"><table><tr><th>Product</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Total</th></tr>
@@ -9,7 +9,13 @@
 </table></div>
 <table class="sum"><tr><td>Subtotal</td><td class="n">{{ p.subtotal|money }}</td></tr><tr><td>Discount</td><td class="n">{{ p.discount|money }}</td></tr>
 <tr><td>VAT</td><td class="n">{{ p.vat|money }}</td></tr><tr class="total"><td>Total ({{ setting('currency') }})</td><td class="n">{{ p.total|money }}</td></tr>
-<tr><td>Paid with this purchase</td><td class="n">{{ paid|money }}</td></tr></table>
+<tr><td>Paid</td><td class="n">{{ paid|money }}</td></tr><tr><td>Still to pay</td><td class="n {{ 'bad' if p.total - paid > 0.005 }}">{{ (p.total - paid)|money }}</td></tr></table>
 {% if p.note %}<p class="muted">{{ p.note }}</p>{% endif %}
+</div>
+<div class="card noprint" style="max-width:720px">
+<div class="card-h"><h2>Payments to vendor</h2></div>
+{% for x in pays %}<div class="row-item"><span>{{ x.date }} &middot; {{ x.method }}</span><b>{{ x.amount|money }}</b></div>{% else %}<p class="muted">Not paid yet.</p>{% endfor %}
+{% if p.total - paid > 0.005 %}<form method="post" action="{{ url_for('purchase_pay', pid=p.id) }}" class="inline" style="margin-top:12px">
+<input name="amount" type="number" step="any" min="0" value="{{ '%.2f'|format(p.total - paid) }}" style="width:140px"><select name="method" style="width:110px"><option>bank</option><option>cash</option></select><input type="date" name="date" value="{{ today }}" style="width:160px"><button class="btn">Pay vendor</button></form>{% endif %}
 </div>
 {% endblock %}

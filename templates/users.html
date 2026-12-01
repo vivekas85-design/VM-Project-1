@@ -1,17 +1,16 @@
 {% extends "base.html" %}
 {% block body %}
-<h1>Users (who can log in)</h1>
-<p class="muted"><b>Admin</b> sees everything. <b>Salesman</b> can make sales and pre-orders and sees only their own sales. Link each salesman login to their employee record.</p>
-<div class="tbl"><table><tr><th>Username</th><th>Role</th><th>Employee</th><th>Reset password</th><th></th></tr>
-{% for u in rows %}<tr><td>{{ u.username }}</td><td>{{ u.role }}</td><td>{{ u.employee or '' }}</td>
-<td><form method="post" class="inline"><input type="hidden" name="action" value="reset"><input type="hidden" name="uid" value="{{ u.id }}"><input name="password" placeholder="new password" required minlength="4" style="width:150px"><button class="btn sm sec">Set</button></form></td>
-<td>{% if u.id != user.id %}<form method="post"><input type="hidden" name="action" value="delete"><input type="hidden" name="uid" value="{{ u.id }}"><button class="btn sm danger">Remove</button></form>{% endif %}</td></tr>{% endfor %}
+<div class="top"><div><h1>Users &amp; permissions</h1><p class="muted sub">Who can log in, and what each person can see and do.</p></div><a class="btn" href="{{ url_for('user_form') }}">+ Add user</a></div>
+<div class="tbl"><table>
+<tr><th>User</th><th>Role</th><th>Linked employee</th><th>Can do</th><th>Status</th><th></th></tr>
+{% for u in rows %}<tr>
+<td><b>{{ u.full_name or u.username }}</b><br><span class="muted small">{{ u.username }}</span></td>
+<td><span class="tag {{ 'warn' if u.role == 'admin' }}">{{ u.role|capitalize }}</span></td>
+<td>{{ u.employee or '-' }}</td>
+<td class="small muted" style="max-width:380px">{% if u.role == 'admin' %}Everything{% else %}{% for p in (u.perms or '').split(',') if p %}{{ perms.get(p, p) }}{{ ', ' if not loop.last }}{% endfor %}{% endif %}</td>
+<td>{% if u.active %}<span class="tag">Active</span>{% else %}<span class="tag bad">Off</span>{% endif %}</td>
+<td><a class="btn sec sm" href="{{ url_for('user_form', uid=u.id) }}">Edit</a></td>
+</tr>{% endfor %}
 </table></div>
-<form method="post" class="card" style="max-width:720px"><input type="hidden" name="action" value="add">
-<h2 style="margin-top:0">Add user</h2><div class="grid">
-<div class="field"><label>Username</label><input name="username" required></div>
-<div class="field"><label>Password</label><input name="password" required minlength="4"></div>
-<div class="field"><label>Role</label><select name="role"><option value="salesman">Salesman</option><option value="admin">Admin</option></select></div>
-<div class="field"><label>Employee</label><select name="employee_id"><option value="">-</option>{% for e in employees %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></div>
-</div><button class="btn">Add user</button></form>
+<p class="muted small">Tip: link each salesman's login to their employee record, so their sales count in the salesman report and payroll commission.</p>
 {% endblock %}

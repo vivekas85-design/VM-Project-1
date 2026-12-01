@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
 <div class="top"><h1>{{ ent.title }}</h1>
-{% if is_admin or not ent.admin_only_edit %}<a class="btn" href="{{ url_for('entity_form', name=name) }}">+ Add {{ ent.single|lower }}</a>{% endif %}</div>
+{% if can_edit %}<a class="btn" href="{{ url_for('entity_form', name=name) }}">+ Add {{ ent.single|lower }}</a>{% endif %}</div>
 <form class="filters"><input name="s" value="{{ search }}" placeholder="Search by name{{ ' or code' if name == 'products' else ' or phone' }}"><button class="btn sec">Search</button></form>
 <div class="tbl"><table>
 <tr>
@@ -9,7 +9,7 @@
 {% elif name == 'employees' %}<th>Name</th><th>Job</th><th>Phone</th><th class="n">Salary</th><th class="n">Commission %</th><th>Status</th>
 {% else %}<th>Name</th><th>Phone</th><th>Address</th><th>VAT no.</th>
   {% if name == 'customers' %}<th class="n">Points</th>{% endif %}
-  {% if name == 'vendors' or (name == 'customers' and is_admin) %}<th class="n">Balance due</th><th></th>{% endif %}
+  {% if (name == 'vendors' and can('accounts')) or (name == 'customers' and can('accounts')) %}<th class="n">Balance due</th><th></th>{% endif %}
 {% endif %}
 <th></th></tr>
 {% for r in rows %}<tr>
@@ -23,12 +23,12 @@
 {% else %}
   <td>{{ r.name }}</td><td>{{ r.phone or '' }}</td><td>{{ r.address or '' }}</td><td>{{ r.vat_no or '' }}</td>
   {% if name == 'customers' %}<td class="n">{{ r.points }}</td>{% endif %}
-  {% if name == 'vendors' or (name == 'customers' and is_admin) %}
+  {% if (name == 'vendors' and can('accounts')) or (name == 'customers' and can('accounts')) %}
   <td class="n">{{ extra.get(r.id, 0)|money }}</td>
   <td><a href="{{ url_for('customer_statement' if name == 'customers' else 'vendor_statement', **({'cid': r.id} if name == 'customers' else {'vid': r.id})) }}">Statement</a></td>
   {% endif %}
 {% endif %}
-<td>{% if is_admin or not ent.admin_only_edit %}<a href="{{ url_for('entity_form', name=name, rid=r.id) }}">Edit</a>{% endif %}</td>
+<td>{% if can_edit %}<a href="{{ url_for('entity_form', name=name, rid=r.id) }}">Edit</a>{% endif %}</td>
 </tr>{% else %}<tr><td colspan="9" class="muted">Nothing here yet.</td></tr>{% endfor %}
 </table></div>
 {% endblock %}

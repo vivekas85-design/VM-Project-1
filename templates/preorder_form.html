@@ -5,7 +5,7 @@
 <form method="post">
 <div class="card"><div class="grid">
 <div class="field"><label>Customer</label><select name="customer_id" required>{% for c in customers %}<option value="{{ c.id }}">{{ c.name }}{{ ' - ' ~ c.phone if c.phone }}</option>{% endfor %}</select></div>
-{% if is_admin %}<div class="field"><label>Salesman</label><select name="salesman_id"><option value="">(none)</option>{% for e in salesmen %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></div>{% endif %}
+{% if can('all_sales') %}<div class="field"><label>Salesman</label><select name="salesman_id"><option value="">(none)</option>{% for e in salesmen %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></div>{% endif %}
 <div class="field"><label>Order date</label><input type="date" name="date" value="{{ today }}"></div>
 <div class="field"><label>Customer needs it by</label><input type="date" name="expected_date"></div>
 </div></div>
