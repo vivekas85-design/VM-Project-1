@@ -13,8 +13,14 @@ All your data is kept in one file: `data/business.db`.
 3. Start it:
    - **Windows:** double-click `start-windows.bat`
    - **Mac / Linux:** open Terminal in the folder and run `sh start-mac-linux.sh`
-4. Open **http://localhost:5000** in your browser.
-5. Log in with **admin / admin**, then change the password straight away (menu: **Password**).
+
+   The first start takes about a minute while it sets itself up (internet needed once).
+   Your browser then opens the app by itself. **Keep the black window open** while you use the app.
+4. Log in with **admin / admin**, then change the password straight away (the key icon at the top).
+
+**If it doesn't start:** the black window says why. Most often Python isn't installed, or "Add python.exe to PATH"
+wasn't ticked; reinstall Python with that box ticked and try again. If setup was interrupted, delete the `.venv`
+folder and start again.
 
 To let other computers or phones on the same Wi-Fi use it, start it with `VM_HOST=0.0.0.0` and open
 `http://<this computer's IP>:5000` on the other device.
@@ -41,6 +47,9 @@ To let other computers or phones on the same Wi-Fi use it, start it with `VM_HOS
 | **Accounts** | All money in and out: customer payments, vendor payments, expenses (rent, fuel...), salaries. Shows who owes you and who you owe, with a printable statement for each customer and vendor. |
 | **Employees / Attendance** | Staff list with salary and commission %, and daily attendance with a monthly summary. |
 | **Reports** | Sales by salesman (with commission), profit and loss, VAT estimate, discounts given, loyalty points. |
+
+**Made a mistake?** Open the invoice or purchase and press **Cancel**: stock, points and the payment are put back.
+Wrong money entries can be deleted in **Accounts**.
 
 **Salesman logins** can only make sales and pre-orders and see their own sales. **Admin** sees everything.
 

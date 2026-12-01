@@ -3,48 +3,69 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}{{ setting('company_name') }}{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+{% from "_icons.html" import icon %}
 {% if user %}
+{% set cur_path = request.path %}
+{% macro nav(href, ic, label, on) %}<a href="{{ href }}" class="{{ 'on' if on }}">{{ icon(ic) }}<span>{{ label }}</span></a>{% endmacro %}
 <div class="layout">
-<nav class="side">
-  <div class="brand">{{ setting('company_name') }}</div>
-  {% set p = request.path %}
-  <a href="{{ url_for('dashboard') }}" class="{{ 'on' if p == '/' }}">Dashboard</a>
+<aside class="side" id="side">
+  <div class="brand"><div class="logo">{{ setting('company_name')[:1]|upper }}</div><div><b>{{ setting('company_name') }}</b><small>Wholesale manager</small></div></div>
+  <a class="cta" href="{{ url_for('sale_new') }}">{{ icon('plus') }}<span>New sale</span></a>
+  <nav>
+  {{ nav(url_for('dashboard'), 'home', 'Dashboard', cur_path == '/') }}
   <div class="grp">Selling</div>
-  <a href="{{ url_for('sale_new') }}" class="{{ 'on' if p == '/sales/new' }}">+ New sale</a>
-  <a href="{{ url_for('sales') }}" class="{{ 'on' if p == '/sales' }}">Sales invoices</a>
-  <a href="{{ url_for('preorders') }}" class="{{ 'on' if p.startswith('/preorders') }}">Pre-orders</a>
-  <a href="{{ url_for('deliveries') }}" class="{{ 'on' if p.startswith('/deliveries') }}">Deliveries</a>
-  <a href="{{ url_for('entity_list', name='customers') }}" class="{{ 'on' if 'customers' in p }}">Customers</a>
+  {{ nav(url_for('sales'), 'receipt', 'Sales invoices', cur_path.startswith('/sales') and cur_path != '/sales/new') }}
+  {{ nav(url_for('preorders'), 'clock', 'Pre-orders', cur_path.startswith('/preorders')) }}
+  {{ nav(url_for('deliveries'), 'truck', 'Deliveries', cur_path.startswith('/deliveries')) }}
+  {{ nav(url_for('entity_list', name='customers'), 'users', 'Customers', 'customers' in cur_path) }}
   <div class="grp">Stock</div>
-  <a href="{{ url_for('stock') }}" class="{{ 'on' if p.startswith('/stock') }}">Stock balance</a>
-  <a href="{{ url_for('entity_list', name='products') }}" class="{{ 'on' if 'products' in p }}">Products</a>
+  {{ nav(url_for('stock'), 'box', 'Stock balance', cur_path.startswith('/stock')) }}
+  {{ nav(url_for('entity_list', name='products'), 'tag', 'Products', 'products' in cur_path) }}
   {% if is_admin %}
-  <a href="{{ url_for('purchases') }}" class="{{ 'on' if p.startswith('/purchases') }}">Purchases</a>
-  <a href="{{ url_for('entity_list', name='vendors') }}" class="{{ 'on' if 'vendors' in p }}">Vendors</a>
+  {{ nav(url_for('purchases'), 'cart', 'Purchases', cur_path.startswith('/purchases')) }}
+  {{ nav(url_for('entity_list', name='vendors'), 'factory', 'Vendors', 'vendors' in cur_path) }}
   <div class="grp">Money &amp; people</div>
-  <a href="{{ url_for('accounts') }}" class="{{ 'on' if p.startswith('/accounts') }}">Accounts</a>
-  <a href="{{ url_for('entity_list', name='employees') }}" class="{{ 'on' if 'employees' in p }}">Employees</a>
-  <a href="{{ url_for('attendance') }}" class="{{ 'on' if p.startswith('/hr') }}">Attendance</a>
+  {{ nav(url_for('accounts'), 'wallet', 'Accounts', cur_path.startswith('/accounts')) }}
+  {{ nav(url_for('entity_list', name='employees'), 'id', 'Employees', 'employees' in cur_path) }}
+  {{ nav(url_for('attendance'), 'calendar', 'Attendance', cur_path.startswith('/hr')) }}
   {% endif %}
   <div class="grp">Reports</div>
-  <a href="{{ url_for('reports') }}" class="{{ 'on' if p.startswith('/reports') }}">All reports</a>
-  <div class="grp">{{ user.username }}</div>
-  {% if is_admin %}<a href="{{ url_for('users') }}">Users</a><a href="{{ url_for('settings_page') }}">Settings</a>{% endif %}
-  <a href="{{ url_for('change_password') }}">Password</a>
-  <a href="{{ url_for('logout') }}">Log out</a>
-</nav>
+  {{ nav(url_for('reports'), 'chart', 'Reports', cur_path.startswith('/reports')) }}
+  {% if is_admin %}
+  <div class="grp">Admin</div>
+  {{ nav(url_for('users'), 'shield', 'Users', cur_path.startswith('/users')) }}
+  {{ nav(url_for('settings_page'), 'gear', 'Settings', cur_path.startswith('/settings')) }}
+  {% endif %}
+  </nav>
+</aside>
+<div class="scrim" onclick="document.body.classList.remove('nav-open')"></div>
+<div class="content">
+<header class="topbar noprint">
+  <button class="menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">{{ icon('menu', 22) }}</button>
+  <div class="crumb">{{ today }}</div>
+  <div class="me">
+    <span class="avatar">{{ user.username[:1]|upper }}</span><span class="who">{{ user.username }}<small>{{ user.role|capitalize }}</small></span>
+    <a href="{{ url_for('change_password') }}" title="Change password">{{ icon('key') }}</a>
+    <a href="{{ url_for('logout') }}" title="Log out">{{ icon('logout') }}</a>
+  </div>
+</header>
 <main>
 {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
 {% block body %}{% endblock %}
 </main>
 </div>
+</div>
 {% else %}
-{% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}" style="max-width:340px;margin:20px auto">{{ msg }}</div>{% endfor %}
 {% block anon %}{% endblock %}
 {% endif %}
+<script>
+// Ask before cancelling or deleting anything.
+document.addEventListener('submit', e => { const m = e.target.dataset.confirm; if (m && !confirm(m)) e.preventDefault(); });
+</script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

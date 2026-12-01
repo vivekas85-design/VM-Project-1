@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block body %}
-<div class="top noprint"><h1>Purchase PUR-{{ p.id }}</h1><button class="btn sec" onclick="print()">Print</button></div>
+<div class="top noprint"><h1>Purchase PUR-{{ p.id }}</h1><div class="inline"><button class="btn sec" onclick="print()">Print</button>
+<form method="post" action="{{ url_for('purchase_cancel', pid=p.id) }}" data-confirm="Cancel purchase PUR-{{ p.id }}? Its stock is removed and its payment deleted."><button class="btn danger">Cancel purchase</button></form></div></div>
 <div class="card">
 <p><b>Vendor:</b> {{ p.vendor }}{% if p.vendor_vat %} (VAT {{ p.vendor_vat }}){% endif %}<br><b>Date:</b> {{ p.date }}<br><b>Vendor invoice:</b> {{ p.invoice_no or '-' }}</p>
 <div class="tbl"><table><tr><th>Product</th><th class="n">Qty</th><th class="n">Price</th><th class="n">Total</th></tr>

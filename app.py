@@ -7,7 +7,7 @@ import math
 import os
 import secrets
 import sqlite3
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import wraps
 
 from flask import (Flask, abort, flash, g, redirect, render_template, request,
@@ -217,10 +217,18 @@ def dashboard():
     recent = q("""SELECT s.*, c.name AS customer, e.name AS salesman FROM sales s
                   JOIN customers c ON c.id = s.customer_id LEFT JOIN employees e ON e.id = s.salesman_id
                   WHERE 1=1""" + own.replace("salesman_id", "s.salesman_id") + " ORDER BY s.id DESC LIMIT 8")
+    days = []
+    for i in range(6, -1, -1):
+        d = (date.today() - timedelta(days=i)).isoformat()
+        days.append({"date": d, "label": (date.today() - timedelta(days=i)).strftime("%a"),
+                     "total": scalar("SELECT SUM(total) FROM sales WHERE date = ?" + own, (d,))})
+    peak = max([x["total"] for x in days] + [1])
+    for x in days:
+        x["pct"] = round(x["total"] / peak * 100)
     if is_admin():
         stats["receivable"] = sum(r["balance"] for r in customer_balances() if r["balance"] > 0)
         stats["payable"] = sum(r["balance"] for r in vendor_balances() if r["balance"] > 0)
-    return render_template("dashboard.html", stats=stats, low_stock=low_stock, recent=recent)
+    return render_template("dashboard.html", stats=stats, low_stock=low_stock, recent=recent, days=days)
 
 
 # ---------------------------------------------------------------- simple lists (CRUD)
@@ -298,6 +306,8 @@ def entity_form(name, rid=None):
                 flash(f"{label} is required.", "error")
                 return render_template("entity_form.html", name=name, ent=ent, row=request.form, rid=rid)
             values[field] = fnum(v) if ftype == "number" else v
+        if name == "products" and not values.get("unit"):
+            values["unit"] = "pcs"
         db = get_db()
         cols = list(values)
         if rid:
@@ -399,6 +409,7 @@ def purchases():
 @admin_required
 def purchase_new():
     vendors = q("SELECT * FROM vendors ORDER BY name")
+    lines = []
     if request.method == "POST":
         lines = read_lines()
         if not request.form.get("vendor_id") or not lines:
@@ -431,7 +442,7 @@ def purchase_new():
             db.commit()
             flash(f"Purchase PUR-{pid} saved and stock added.", "ok")
             return redirect(url_for("purchase_view", pid=pid))
-    return render_template("purchase_form.html", vendors=vendors, products=products_for_form())
+    return render_template("purchase_form.html", vendors=vendors, products=products_for_form(), prefill=lines)
 
 
 @app.route("/purchases/<int:pid>")
@@ -954,6 +965,63 @@ def vendor_statement(vid):
     return render_template("statement.html", party=v, entries=entries, kind="Vendor")
 
 
+# ---------------------------------------------------------------- cancel mistakes
+
+@app.route("/sales/<int:sid>/cancel", methods=["POST"])
+@admin_required
+def sale_cancel(sid):
+    """Cancel a wrong invoice: stock goes back, points are reversed, its payments are removed."""
+    s = q("SELECT * FROM sales WHERE id = ?", (sid,), one=True) or abort(404)
+    db = get_db()
+    for i in q("SELECT * FROM sale_items WHERE sale_id = ?", (sid,)):
+        db.execute("INSERT INTO stock_moves(date, product_id, qty, kind, ref, note) VALUES (?,?,?,?,?,?)",
+                   (today(), i["product_id"], i["qty"], "cancel_in", f"INV-{sid}", "Invoice cancelled"))
+    db.execute("UPDATE customers SET points = points + ? - ? WHERE id = ?",
+               (s["points_redeemed"], s["points_earned"], s["customer_id"]))
+    db.execute("DELETE FROM points_log WHERE sale_id = ?", (sid,))
+    db.execute("DELETE FROM payments WHERE ref = ? AND kind = 'customer_receipt'", (f"INV-{sid}",))
+    db.execute("DELETE FROM deliveries WHERE sale_id = ?", (sid,))
+    db.execute("DELETE FROM sale_items WHERE sale_id = ?", (sid,))
+    if s["preorder_id"]:
+        db.execute("UPDATE preorders SET status = 'open' WHERE id = ?", (s["preorder_id"],))
+    db.execute("DELETE FROM sales WHERE id = ?", (sid,))
+    db.commit()
+    flash(f"Invoice INV-{sid} cancelled. Stock and points were put back.", "ok")
+    return redirect(url_for("sales"))
+
+
+@app.route("/purchases/<int:pid>/cancel", methods=["POST"])
+@admin_required
+def purchase_cancel(pid):
+    q("SELECT 1 FROM purchases WHERE id = ?", (pid,), one=True) or abort(404)
+    items = q("SELECT * FROM purchase_items WHERE purchase_id = ?", (pid,))
+    for i in items:
+        if stock_of(i["product_id"]) < i["qty"]:
+            name = q("SELECT name FROM products WHERE id = ?", (i["product_id"],), one=True)["name"]
+            flash(f"Can't cancel: some of the {name} from this purchase is already sold.", "error")
+            return redirect(url_for("purchase_view", pid=pid))
+    db = get_db()
+    for i in items:
+        db.execute("INSERT INTO stock_moves(date, product_id, qty, kind, ref, note) VALUES (?,?,?,?,?,?)",
+                   (today(), i["product_id"], -i["qty"], "cancel_out", f"PUR-{pid}", "Purchase cancelled"))
+    db.execute("DELETE FROM payments WHERE ref = ? AND kind = 'vendor_payment'", (f"PUR-{pid}",))
+    db.execute("DELETE FROM purchase_items WHERE purchase_id = ?", (pid,))
+    db.execute("DELETE FROM purchases WHERE id = ?", (pid,))
+    db.commit()
+    flash(f"Purchase PUR-{pid} cancelled and its stock removed.", "ok")
+    return redirect(url_for("purchases"))
+
+
+@app.route("/payments/<int:pid>/delete", methods=["POST"])
+@admin_required
+def payment_delete(pid):
+    db = get_db()
+    db.execute("DELETE FROM payments WHERE id = ?", (pid,))
+    db.commit()
+    flash("Entry deleted.", "ok")
+    return redirect(request.referrer or url_for("accounts"))
+
+
 # ---------------------------------------------------------------- settings
 
 @app.route("/settings", methods=["GET", "POST"])
@@ -974,6 +1042,16 @@ def settings_page():
 init_db()
 
 if __name__ == "__main__":
-    print("\n  VM Wholesale is running. Open http://localhost:5000 in your browser.")
-    print("  First login: admin / admin  (change it under 'Password').\n")
-    app.run(host=os.environ.get("VM_HOST", "127.0.0.1"), port=int(os.environ.get("PORT", 5000)), debug=False)
+    import threading
+    import webbrowser
+    port = int(os.environ.get("PORT", 5000))
+    url = f"http://localhost:{port}"
+    print("\n  ==============================================")
+    print("   VM Wholesale is running.")
+    print(f"   Open {url} in your browser.")
+    print("   First login: admin / admin")
+    print("   Keep this window open while you use the app.")
+    print("  ==============================================\n")
+    if not os.environ.get("VM_NO_BROWSER"):
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    app.run(host=os.environ.get("VM_HOST", "127.0.0.1"), port=port, debug=False)

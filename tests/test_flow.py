@@ -82,6 +82,28 @@ def test_full_flow():
     with vm.app.app_context():
         assert vm.stock_of(1) == 87
 
+    # cancel a wrong invoice: stock, points and payment go back
+    c.post("/sales/new", data={"customer_id": "2", "product_id": ["1"], "qty": ["4"], "price": ["30"], "disc": ["0"], "paid": "10"})
+    with vm.app.app_context():
+        sid = vm.scalar("SELECT MAX(id) FROM sales")
+        pts_before = vm.q("SELECT points FROM customers WHERE id=2", one=True)["points"]
+        earned = vm.q("SELECT points_earned FROM sales WHERE id=?", (sid,), one=True)["points_earned"]
+    c.post(f"/sales/{sid}/cancel")
+    with vm.app.app_context():
+        assert vm.stock_of(1) == 87
+        assert vm.q("SELECT points FROM customers WHERE id=2", one=True)["points"] == pts_before - earned
+        assert vm.scalar("SELECT COUNT(*) FROM payments WHERE ref=?", (f"INV-{sid}",)) == 0
+        assert vm.scalar("SELECT COUNT(*) FROM sales WHERE id=?", (sid,)) == 0
+
+    # cancel purchase blocked when stock already sold
+    r = c.post("/purchases/1/cancel", follow_redirects=True)
+    assert b"Can" in r.data and b"already sold" in r.data
+
+    # product with no unit gets "pcs"
+    c.post("/m/products/new", data={"name": "Sugar"})
+    with vm.app.app_context():
+        assert vm.q("SELECT unit FROM products WHERE name='Sugar'", one=True)["unit"] == "pcs"
+
     # every page renders for admin
     for url in ["/", "/sales", "/sales/1", "/purchases", "/purchases/1", "/purchases/new", "/stock", "/stock/1", "/stock/adjust",
                 "/preorders", "/preorders?status=done", "/preorders/1", "/preorders/new", "/deliveries?status=done",

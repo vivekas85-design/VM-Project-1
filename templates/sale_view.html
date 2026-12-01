@@ -2,7 +2,8 @@
 {% block body %}
 <div class="top noprint"><h1>Invoice INV-{{ s.id }}</h1>
 <div class="inline"><button class="btn sec" onclick="print()">Print invoice</button>
-{% if not delivery %}<form method="post" action="{{ url_for('sale_deliver', sid=s.id) }}"><button class="btn sec">Send for delivery</button></form>{% endif %}</div></div>
+{% if not delivery %}<form method="post" action="{{ url_for('sale_deliver', sid=s.id) }}"><button class="btn sec">Send for delivery</button></form>{% endif %}
+{% if is_admin %}<form method="post" action="{{ url_for('sale_cancel', sid=s.id) }}" data-confirm="Cancel invoice INV-{{ s.id }}? Stock and points go back and its payment is removed."><button class="btn danger">Cancel invoice</button></form>{% endif %}</div></div>
 <div class="card">
 <div class="grid">
 <div><b>{{ setting('company_name') }}</b>{% if setting('company_vat_no') %}<br>VAT no. {{ setting('company_vat_no') }}{% endif %}<br><span class="muted">Tax invoice INV-{{ s.id }}, {{ s.date }}</span></div>

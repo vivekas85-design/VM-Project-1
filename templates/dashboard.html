@@ -1,33 +1,37 @@
 {% extends "base.html" %}
+{% from "_icons.html" import icon %}
 {% block body %}
-<div class="top"><h1>Dashboard</h1><a class="btn" href="{{ url_for('sale_new') }}">+ New sale</a></div>
+<div class="top"><div><h1>Dashboard</h1><p class="muted sub">Here's how business is going.</p></div><a class="btn" href="{{ url_for('sale_new') }}">{{ icon('plus') }} New sale</a></div>
 {% set cur = setting('currency') %}
 <div class="tiles">
-  <div class="tile"><div class="l">Sales today</div><div class="v">{{ stats.sales_today|money }} {{ cur }}</div><div class="muted">{{ stats.invoices_today }} invoices</div></div>
-  <div class="tile"><div class="l">Sales this month</div><div class="v">{{ stats.sales_month|money }} {{ cur }}</div></div>
+  <div class="tile"><div class="ti c1">{{ icon('trend') }}</div><div><div class="l">Sales today</div><div class="v">{{ stats.sales_today|money }} <small>{{ cur }}</small></div><div class="muted small">{{ stats.invoices_today }} invoices</div></div></div>
+  <div class="tile"><div class="ti c2">{{ icon('chart') }}</div><div><div class="l">This month</div><div class="v">{{ stats.sales_month|money }} <small>{{ cur }}</small></div></div></div>
   {% if is_admin %}
-  <div class="tile"><div class="l">Customers owe you</div><div class="v">{{ stats.receivable|money }} {{ cur }}</div></div>
-  <div class="tile"><div class="l">You owe vendors</div><div class="v">{{ stats.payable|money }} {{ cur }}</div></div>
+  <div class="tile"><div class="ti c3">{{ icon('users') }}</div><div><div class="l">Customers owe you</div><div class="v">{{ stats.receivable|money }} <small>{{ cur }}</small></div></div></div>
+  <div class="tile"><div class="ti c4">{{ icon('factory') }}</div><div><div class="l">You owe vendors</div><div class="v">{{ stats.payable|money }} <small>{{ cur }}</small></div></div></div>
   {% endif %}
-  <div class="tile"><div class="l">Open pre-orders</div><div class="v"><a href="{{ url_for('preorders') }}">{{ stats.open_preorders }}</a></div></div>
-  <div class="tile"><div class="l">Deliveries to do</div><div class="v"><a href="{{ url_for('deliveries') }}">{{ stats.pending_deliveries }}</a></div></div>
+  <a class="tile" href="{{ url_for('preorders') }}"><div class="ti c5">{{ icon('clock') }}</div><div><div class="l">Open pre-orders</div><div class="v">{{ stats.open_preorders }}</div></div></a>
+  <a class="tile" href="{{ url_for('deliveries') }}"><div class="ti c6">{{ icon('truck') }}</div><div><div class="l">Deliveries to do</div><div class="v">{{ stats.pending_deliveries }}</div></div></a>
 </div>
-<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
-<div>
-<h2>Low stock</h2>
+<div class="cols">
+<div class="card">
+  <div class="card-h"><h2>Sales, last 7 days</h2></div>
+  <div class="bars">
+  {% for d in days %}<div class="bar" title="{{ d.date }}: {{ d.total|money }} {{ cur }}"><div class="bv">{{ d.total|money if d.total else '' }}</div><div class="bf" style="height:{{ [d.pct, 2]|max }}%"></div><div class="bl">{{ d.label }}</div></div>{% endfor %}
+  </div>
+</div>
+<div class="card">
+  <div class="card-h"><h2>Low stock</h2><a href="{{ url_for('stock') }}" class="small">See all</a></div>
+  {% for p in low_stock %}<div class="row-item"><a href="{{ url_for('stock_card', pid=p.id) }}">{{ p.name }}</a><span class="tag {{ 'bad' if p.balance <= 0 else 'warn' }}">{{ p.balance|qty }} {{ p.unit }}</span></div>
+  {% else %}<div class="empty">{{ icon('box', 28) }}<p>Nothing is running low.</p></div>{% endfor %}
+</div>
+</div>
+<div class="card flush">
+<div class="card-h pad"><h2>Latest sales</h2><a href="{{ url_for('sales') }}" class="small">All invoices</a></div>
 <div class="tbl"><table>
-<tr><th>Product</th><th class="n">Balance</th><th class="n">Warn at</th></tr>
-{% for p in low_stock %}<tr><td><a href="{{ url_for('stock_card', pid=p.id) }}">{{ p.name }}</a></td><td class="n {{ 'bad' if p.balance <= 0 }}">{{ p.balance|qty }} {{ p.unit }}</td><td class="n">{{ p.reorder_level|qty }}</td></tr>
-{% else %}<tr><td colspan="3" class="muted">Nothing is running low.</td></tr>{% endfor %}
+<tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Salesman</th><th class="n">Total</th></tr>
+{% for s in recent %}<tr><td><a href="{{ url_for('sale_view', sid=s.id) }}"><b>INV-{{ s.id }}</b></a></td><td class="muted">{{ s.date }}</td><td>{{ s.customer }}</td><td>{{ s.salesman or '-' }}</td><td class="n"><b>{{ s.total|money }}</b></td></tr>
+{% else %}<tr><td colspan="5"><div class="empty">{{ icon('receipt', 28) }}<p>No sales yet. <a href="{{ url_for('sale_new') }}">Make your first sale</a>.</p></div></td></tr>{% endfor %}
 </table></div>
-</div>
-<div>
-<h2>Latest sales</h2>
-<div class="tbl"><table>
-<tr><th>Invoice</th><th>Customer</th><th>Salesman</th><th class="n">Total</th></tr>
-{% for s in recent %}<tr><td><a href="{{ url_for('sale_view', sid=s.id) }}">INV-{{ s.id }}</a></td><td>{{ s.customer }}</td><td>{{ s.salesman or '' }}</td><td class="n">{{ s.total|money }}</td></tr>
-{% else %}<tr><td colspan="4" class="muted">No sales yet.</td></tr>{% endfor %}
-</table></div>
-</div>
 </div>
 {% endblock %}

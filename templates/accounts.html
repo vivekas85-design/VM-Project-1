@@ -21,7 +21,7 @@
 <div class="field"><label>Reference (e.g. INV-12)</label><input name="ref"></div>
 <div class="field"><label>Note</label><input name="note"></div>
 </div><button class="btn">Save entry</button></form>
-<p class="muted">A refund to a customer can be entered as "Money received from customer" with a minus amount.</p>
+<p class="muted small">Starting out? Enter the cash and bank money you already have as "Other income" so the balances are right. A refund to a customer is "Money received from customer" with a minus amount.</p>
 </div>
 <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
 <div><h2>Customers who owe you</h2><div class="tbl"><table><tr><th>Customer</th><th class="n">Billed</th><th class="n">Received</th><th class="n">Due</th></tr>
@@ -33,10 +33,11 @@
 </div>
 <h2>Entries</h2>
 <form class="filters"><div><label>From</label><input type="date" name="from" value="{{ d_from }}"></div><div><label>To</label><input type="date" name="to" value="{{ d_to }}"></div><button class="btn sec">Show</button></form>
-<div class="tbl"><table><tr><th>Date</th><th>Type</th><th>Who / what</th><th>Method</th><th>Ref</th><th>Note</th><th class="n">In</th><th class="n">Out</th></tr>
+<div class="tbl"><table><tr><th>Date</th><th>Type</th><th>Who / what</th><th>Method</th><th>Ref</th><th>Note</th><th class="n">In</th><th class="n">Out</th><th></th></tr>
 {% for r in rows %}{% set sign = kinds[r.kind][1] %}<tr><td>{{ r.date }}</td><td>{{ kinds[r.kind][0] }}</td><td>{{ r.customer or r.vendor or r.employee or r.category or '' }}</td><td>{{ r.method }}</td><td>{{ r.ref or '' }}</td><td>{{ r.note or '' }}</td>
-<td class="n">{{ r.amount|money if sign > 0 }}</td><td class="n">{{ r.amount|money if sign < 0 }}</td></tr>
-{% else %}<tr><td colspan="8" class="muted">No entries in this period.</td></tr>{% endfor %}</table></div>
+<td class="n">{{ r.amount|money if sign > 0 }}</td><td class="n">{{ r.amount|money if sign < 0 }}</td>
+<td><form method="post" action="{{ url_for('payment_delete', pid=r.id) }}" data-confirm="Delete this entry?"><button class="btn danger sm">Delete</button></form></td></tr>
+{% else %}<tr><td colspan="9" class="muted">No entries in this period.</td></tr>{% endfor %}</table></div>
 {% endblock %}
 {% block scripts %}<script>
 const kind = document.getElementById('kind');

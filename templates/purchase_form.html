@@ -8,7 +8,7 @@
 <div class="field"><label>Date</label><input type="date" name="date" value="{{ today }}"></div>
 <div class="field"><label>Vendor's invoice number</label><input name="invoice_no"></div>
 </div></div>
-{% set price_field, with_disc, prefill_json = 'buy', false, [] %}
+{% set price_field, with_disc, prefill_json = "buy", false, prefill %}
 {% include "_lines.html" %}
 <div class="card"><div class="grid">
 <div class="field"><label>Discount from vendor ({{ setting('currency') }})</label><input name="discount" type="number" step="any" min="0" value="0"></div>
