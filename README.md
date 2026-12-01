@@ -6,24 +6,33 @@ discounts, loyalty points, pre-orders, delivery, accounts, staff and per-salesma
 It is a small website that runs on your own computer. You open it in your web browser.
 All your data is kept in one file: `data/business.db`.
 
-## How to start it
+## Install it (Windows, recommended)
 
-1. Install **Python 3** from https://www.python.org/downloads/ (on Windows, tick **"Add Python to PATH"** during install).
-2. Download this project (green **Code** button on GitHub, then **Download ZIP**) and unzip it.
-3. Start it:
-   - **Windows:** double-click `start-windows.bat`
-   - **Mac / Linux:** open Terminal in the folder and run `sh start-mac-linux.sh`
+1. Install **Python 3** from https://www.python.org/downloads/ and tick **"Add python.exe to PATH"** on the first screen.
+2. Download this project (green **Code** button, then **Download ZIP**) and unzip it.
+3. Double-click **`install-windows.bat`**. It takes about a minute the first time.
 
-   The first start takes about a minute while it sets itself up (internet needed once).
-   Your browser then opens the app by itself. **Keep the black window open** while you use the app.
-4. Log in with **admin / admin**, then change the password straight away (the key icon at the top).
+After that:
 
-**If it doesn't start:** the black window says why. Most often Python isn't installed, or "Add python.exe to PATH"
-wasn't ticked; reinstall Python with that box ticked and try again. If setup was interrupted, delete the `.venv`
-folder and start again.
+- A **VM Wholesale** icon is on your Desktop and in the Start menu. Click it to open the app in its own window.
+- It **starts by itself with Windows** in the background, so it is always ready. There is no black window to keep open.
+- Your data is kept in `%LOCALAPPDATA%\VM Wholesale\data`, apart from the program.
+  **To update**, download the new ZIP and run `install-windows.bat` again. Your data is not touched.
+- To stop it: Start menu > VM Wholesale > **Stop VM Wholesale**. To remove it: `uninstall-windows.bat` (it asks before deleting data).
+- In Edge or Chrome you can also use the **Install app** button in the address bar.
 
-To let other computers or phones on the same Wi-Fi use it, start it with `VM_HOST=0.0.0.0` and open
-`http://<this computer's IP>:5000` on the other device.
+Log in with **admin / admin** the first time, then change the password (key icon at the top).
+
+## Quick try without installing
+
+Double-click `start-windows.bat` (Mac/Linux: `sh start-mac-linux.sh`). Keep the black window open while you use it.
+
+## Use it on several computers or phones
+
+- **Same shop/office Wi-Fi:** on the main computer, set `VM_HOST=0.0.0.0` before starting, then open
+  `http://<main computer's IP>:5000` on the other devices. The main computer must stay on.
+- **From anywhere (online):** the app can run on a small cloud server (for example PythonAnywhere or a
+  small VPS, roughly 5 to 10 USD a month). Then everyone opens it with a web address, and nothing needs installing.
 
 ## First steps
 

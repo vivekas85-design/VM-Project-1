@@ -1303,6 +1303,18 @@ def payment_delete(pid):
     return redirect(request.referrer or url_for("accounts"))
 
 
+@app.route("/sw.js")
+def service_worker():
+    # Tiny service worker so the browser offers "Install app" with our icon. It does not cache anything.
+    js = "self.addEventListener('install',e=>self.skipWaiting());self.addEventListener('fetch',()=>{});"
+    return Response(js, mimetype="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
+@app.route("/favicon.ico")
+def favicon():
+    return send_file(os.path.join(BASE_DIR, "static", "icons", "app.ico"), max_age=86400)
+
+
 # ---------------------------------------------------------------- settings
 
 @app.route("/settings", methods=["GET", "POST"])
@@ -1369,4 +1381,9 @@ if __name__ == "__main__":
     print("  ==============================================\n")
     if not os.environ.get("VM_NO_BROWSER"):
         threading.Timer(1.5, lambda: webbrowser.open(url)).start()
-    app.run(host=os.environ.get("VM_HOST", "127.0.0.1"), port=port, debug=False)
+    host = os.environ.get("VM_HOST", "127.0.0.1")
+    try:
+        from waitress import serve  # sturdier server for everyday use
+        serve(app, host=host, port=port, threads=8)
+    except ImportError:
+        app.run(host=host, port=port, debug=False)
